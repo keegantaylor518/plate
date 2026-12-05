@@ -45,11 +45,11 @@ import java.time.LocalDate
 
 // ---- shared helpers ------------------------------------------------------------------------------
 
-/** Number fields for a food's values. Carbs and fat only appear if you track them. */
-internal fun macroFields(m: Macros?, settings: Settings): List<NumberField> = buildList {
+/** Number fields for a food's values. Carbs and fat appear if you track them, or with [all]. */
+internal fun macroFields(m: Macros?, settings: Settings, all: Boolean = false): List<NumberField> = buildList {
     add(NumberField("kcal", "Calories", "kcal", m?.kcal, maxDigits = 4))
     add(NumberField("protein", "Protein", "g", m?.protein))
-    if (settings.trackCarbsFat) {
+    if (all || settings.trackCarbsFat) {
         add(NumberField("carbs", "Carbs", "g", m?.carbs))
         add(NumberField("fat", "Fat", "g", m?.fat))
     }

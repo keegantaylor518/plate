@@ -137,7 +137,8 @@ class LookupScreen(
     private fun openPad(name: String, values: com.keegantaylor.plate.data.Macros?, note: String, nutriScore: String? = null) {
         val settings = store.settings()
         navigateTo({
-            NumberEntryScreen(it, "Check label", macroFields(values, settings), action = "LOG", name = name, note = note)
+            // the label has all four, and scanned data can be wrong in any of them, so all four are checkable
+            NumberEntryScreen(it, "Check label", macroFields(values, settings, all = true), action = "LOG", name = name, note = note)
         }) { r ->
             val food = store.saveFood(null, r.name ?: name, r.toMacros(values), barcode = barcode, nutriScore = nutriScore)
             store.addEntry(date, food.name, food.perServing, foodId = food.id)
