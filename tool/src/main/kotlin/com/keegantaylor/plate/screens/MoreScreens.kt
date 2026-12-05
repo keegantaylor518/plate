@@ -80,6 +80,13 @@ class WeekScreen(
                         Line("${hits.count { it }} of ${hits.size} ${if (hits.size == 1) "day" else "days"} on target")
                     }
                 }
+                if (settings.supplements.isNotEmpty()) {
+                    Gap(1f)
+                    settings.supplements.forEach { sup ->
+                        val (taken, of) = week.takenDays(sup.id, today)
+                        if (of > 0) Line("${sup.name}  ·  $taken of $of days", lighten = true)
+                    }
+                }
                 Gap(1.5f)
                 week.days.forEach { d ->
                     val date = LocalDate.parse(d.date)
@@ -140,6 +147,12 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                     ListRow("Fat goal", show(g.fat, "g")) {
                         editGoal("Fat goal", "g", 3, g.fat) { goals, v -> goals.copy(fat = v) }
                     }
+                }
+                ListRow("Fiber, sugar, sodium", if (s.trackMicros) "Tracked" else "Not tracked", trailing = if (s.trackMicros) "ON" else "OFF") {
+                    store.updateSettings { it.copy(trackMicros = !it.trackMicros) }
+                }
+                ListRow("Supplements", when (s.supplements.size) { 0 -> "None"; 1 -> "1 supplement"; else -> "${s.supplements.size} supplements" }) {
+                    navigateTo(::SupplementListScreen)
                 }
                 ListRow("Saved foods", if (foodCount == 1) "1 food" else "$foodCount foods") {
                     navigateTo(::FoodsScreen)

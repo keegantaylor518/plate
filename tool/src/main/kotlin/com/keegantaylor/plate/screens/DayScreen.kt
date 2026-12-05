@@ -71,7 +71,18 @@ abstract class DayScreenBase(
                 Hero(n(total.kcal))
                 Line(kcalStatus(total.kcal, settings.goals.kcal))
                 macroLines(total, settings).forEach { Line(it) }
+                if (settings.trackMicros && log.entries.isNotEmpty() && log.microsKnown < log.entries.size) {
+                    Line("fiber, sugar, sodium from ${log.microsKnown} of ${log.entries.size} entries", lighten = true)
+                }
                 Gap(1.5f)
+                if (settings.supplements.isNotEmpty()) {
+                    val done = settings.supplements.count { it.id in log.taken }
+                    ListRow(
+                        title = "Supplements",
+                        trailing = "$done of ${settings.supplements.size}",
+                        onClick = { navigateTo({ SupplementsScreen(it, shown) }) },
+                    )
+                }
                 if (log.entries.isEmpty()) {
                     Line(if (isToday) "Nothing logged yet." else "Nothing logged.", lighten = true)
                 } else {

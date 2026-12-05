@@ -32,8 +32,14 @@ It's the companion to [Beam](https://github.com/keegantaylor518/beam), which sho
 **Nutri-Score**
 - Scanned products keep Open Food Facts' A–E Nutri-Score, shown as information on the food. It isn't a grade on your meals. Nutri-Score rates food per 100 g and ignores how much you ate, so peanut butter or olive oil can score D or E and still fit a bulk fine.
 
+**Fiber, sugar and sodium** (optional)
+- Turn on in Settings. Scanned foods fill them in; anything typed in can leave them blank. Blank means "not known", so the day page tells you when a total only covers some of the day's entries.
+
+**Supplements** (optional)
+- Set up your daily list in Settings, with a dose for each if you like. The day page shows "Supplements 2 of 3", tap to check them off, and the week page shows how many days you took each one. Anything with calories, like protein powder, belongs in saved foods.
+
 **Settings**
-- Calorie and protein goals, carbs and fat on or off (with their goals), saved foods, and About.
+- Calorie and protein goals, carbs and fat on or off (with their goals), fiber/sugar/sodium on or off, supplements, saved foods, and About.
 
 Calories and protein are the defaults because those are the two numbers that matter for most goals, whether that's a bulk, a cut or maintenance.
 
