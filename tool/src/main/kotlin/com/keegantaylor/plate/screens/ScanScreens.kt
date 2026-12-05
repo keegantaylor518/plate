@@ -1,5 +1,6 @@
 package com.keegantaylor.plate.screens
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +21,10 @@ import com.keegantaylor.plate.ui.PlateFrame
 import com.keegantaylor.plate.ui.PlateScroll
 import com.keegantaylor.plate.ui.back
 import com.thelightphone.sdk.LightQrCodeScanner
+import com.thelightphone.sdk.checkPermission
+import com.thelightphone.sdk.rememberPermissionRequestLauncher
+import com.thelightphone.sdk.shared.LightServiceMethod
+import com.thelightphone.sdk.shared.asKotlinResult
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
 import com.thelightphone.sdk.ui.LightBarButton
@@ -36,26 +41,78 @@ private val PACKAGE_CODES = listOf(
     LightBarcodeFormats.EAN_8,
 )
 
-/** The camera. Returns the barcode's digits. */
+private enum class Camera { Checking, Granted, Denied }
+
+/**
+ * The camera. Returns the barcode's digits.
+ *
+ * Plate asks for camera permission itself before showing the SDK scanner, because the
+ * scanner's own denial message talks about QR codes.
+ */
 class ScanScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<String>(sealedActivity) {
+
+    // willShow also fires when the app resumes, e.g. coming back from the permission prompt
+    private var resumes by mutableIntStateOf(0)
+
+    override fun willShow() {
+        resumes++
+    }
+
     @Composable
     override fun Content() {
-        val themeColors by LightThemeController.colors.collectAsState()
+        var camera by remember { mutableStateOf(Camera.Checking) }
+        var asked by remember { mutableStateOf(false) }
         var scanned by remember { mutableStateOf<String?>(null) }
+        val launcher = rememberPermissionRequestLauncher(Manifest.permission.CAMERA)
 
-        LightTheme(colors = themeColors) {
-            LightQrCodeScanner(
-                title = "Scan barcode",
-                formats = PACKAGE_CODES,
-                onScanned = {},
-                onScannedBarcode = { if (scanned == null) scanned = it.value },
-                onBack = { goBack(null) },
-                modifier = Modifier.background(LightThemeTokens.colors.background),
-            )
+        LaunchedEffect(resumes) {
+            run {
+                val granted = checkPermission(Manifest.permission.CAMERA).asKotlinResult
+                    .map { it.permissionResult == LightServiceMethod.GetPermission.Result.Granted }
+                    .getOrDefault(false)
+                camera = when {
+                    granted -> Camera.Granted
+                    !asked -> {
+                        asked = true
+                        launcher?.launch()
+                        Camera.Checking
+                    }
+                    else -> Camera.Denied
+                }
+            }
         }
         // the scanner asks for navigation to wait until it has handed over the result
         LaunchedEffect(scanned) {
             scanned?.let { goBack(it) }
+        }
+
+        if (camera == Camera.Granted) {
+            val themeColors by LightThemeController.colors.collectAsState()
+            LightTheme(colors = themeColors) {
+                LightQrCodeScanner(
+                    title = "Scan barcode",
+                    formats = PACKAGE_CODES,
+                    onScanned = {},
+                    onScannedBarcode = { if (scanned == null) scanned = it.value },
+                    onBack = { goBack(null) },
+                    modifier = Modifier.background(LightThemeTokens.colors.background),
+                )
+            }
+        } else {
+            PlateFrame(
+                title = "Scan barcode",
+                left = back { goBack(null) },
+                bottom = if (camera == Camera.Denied) listOf(LightBarButton.Text("ALLOW CAMERA", onClick = { launcher?.launch() })) else null,
+            ) {
+                PlateScroll {
+                    Gap(4f)
+                    if (camera == Camera.Denied) {
+                        Line("Plate needs the camera to read barcodes.")
+                        Gap(0.5f)
+                        Line("The camera is only used while this screen is open. Nothing is recorded or saved.", lighten = true)
+                    }
+                }
+            }
         }
     }
 }

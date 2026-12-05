@@ -1,8 +1,8 @@
 [tool]
 id = "com.keegantaylor.plate"
 label = "Plate"
-versionCode = 2
-versionName = "0.2.0"
+versionCode = 3
+versionName = "0.2.1"
 permissions = ["android.permission.CAMERA", "android.permission.INTERNET"]
 capabilities = ["tool-manager-provider"]
 orientation = "portrait"

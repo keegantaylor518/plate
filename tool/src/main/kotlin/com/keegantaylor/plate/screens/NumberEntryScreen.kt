@@ -129,6 +129,7 @@ class NumberEntryScreen(
                         value = nameText?.ifBlank { null } ?: "Tap to name",
                         active = false,
                         lightenValue = nameText.isNullOrBlank(),
+                        isText = true,
                         onClick = { askName { } },
                     )
                 }
@@ -161,7 +162,7 @@ class NumberEntryScreen(
 }
 
 @Composable
-private fun FieldRow(label: String, value: String, active: Boolean, lightenValue: Boolean, onClick: () -> Unit) {
+private fun FieldRow(label: String, value: String, active: Boolean, lightenValue: Boolean, isText: Boolean = false, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -171,16 +172,17 @@ private fun FieldRow(label: String, value: String, active: Boolean, lightenValue
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LightText(label, variant = LightTextVariant.Copy, lighten = !active)
+        // names run long, so they sit at body size; numbers stay big
         LightText(
             value,
-            variant = LightTextVariant.Heading,
+            variant = if (isText) LightTextVariant.Copy else LightTextVariant.Heading,
             underline = active,
             lighten = lightenValue,
-            monospace = true,
+            monospace = !isText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             align = TextAlign.End,
-            modifier = Modifier.padding(start = 1f.gridUnitsAsDp()),
+            modifier = Modifier.weight(1f, fill = false).padding(start = 1f.gridUnitsAsDp()),
         )
     }
 }
