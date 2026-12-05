@@ -107,3 +107,13 @@ object Servings {
         return if (s == 1.0) "1 serving" else "$n servings"
     }
 }
+
+/**
+ * Saved-food search: every word typed must appear somewhere in the name, in any order, ignoring
+ * case ("whey oat" finds "Oats + whey"). Keeps the list's existing most-used-first order.
+ */
+fun List<Food>.search(query: String): List<Food> {
+    val terms = query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (terms.isEmpty()) return this
+    return filter { f -> val name = f.name.lowercase(); terms.all { it in name } }
+}

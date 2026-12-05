@@ -53,6 +53,8 @@ class ScanScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<String
 
     // willShow also fires when the app resumes, e.g. coming back from the permission prompt
     private var resumes by mutableIntStateOf(0)
+    private var camera by mutableStateOf(Camera.Checking)
+    private var asked = false
 
     override fun willShow() {
         resumes++
@@ -60,8 +62,6 @@ class ScanScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<String
 
     @Composable
     override fun Content() {
-        var camera by remember { mutableStateOf(Camera.Checking) }
-        var asked by remember { mutableStateOf(false) }
         var scanned by remember { mutableStateOf<String?>(null) }
         val launcher = rememberPermissionRequestLauncher(Manifest.permission.CAMERA)
 
@@ -129,6 +129,9 @@ class LookupScreen(
 ) : SimpleLightScreen<Unit>(sealedActivity) {
 
     private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
+    private var result by mutableStateOf<Lookup?>(null)
+    private var attempt by mutableIntStateOf(0)
+    private var lookedUp = -1
 
     private fun openPad(name: String, values: com.keegantaylor.plate.data.Macros?, note: String) {
         val settings = store.settings()
@@ -148,10 +151,10 @@ class LookupScreen(
 
     @Composable
     override fun Content() {
-        var result by remember { mutableStateOf<Lookup?>(null) }
-        var attempt by remember { mutableIntStateOf(0) }
-
         LaunchedEffect(attempt) {
+            // opening the pad takes this screen out of composition; don't look up again on return
+            if (lookedUp == attempt) return@LaunchedEffect
+            lookedUp = attempt
             result = null
             val r = OpenFoodFacts.lookup(barcode)
             result = r

@@ -11,6 +11,7 @@ import com.keegantaylor.plate.BuildInfo
 import com.keegantaylor.plate.Plate
 import com.keegantaylor.plate.data.Goals
 import com.keegantaylor.plate.data.PlateStore
+import com.keegantaylor.plate.data.search
 import com.keegantaylor.plate.ui.Gap
 import com.keegantaylor.plate.ui.Hero
 import com.keegantaylor.plate.ui.Line
@@ -144,16 +145,19 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
 class FoodsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>(sealedActivity) {
 
     private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
+    private val search = FoodSearch()
 
     @Composable
     override fun Content() {
         val revision by store.revision.collectAsState()
-        val foods = remember(revision) { store.foods() }
+        val all = remember(revision) { store.foods() }
+        val foods = remember(all, search.query) { all.search(search.query) }
         val settings = remember(revision) { store.settings() }
 
         PlateFrame(
             title = "Saved foods",
             left = back { goBack(null) },
+            right = if (all.isEmpty()) null else search.button(this),
             bottom = listOf(LightBarButton.Text("NEW FOOD", onClick = {
                 navigateTo({
                     NumberEntryScreen(it, "New food", macroFields(null, store.settings()), action = "SAVE", name = "")
@@ -161,7 +165,8 @@ class FoodsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>
             })),
         ) {
             PlateScroll {
-                if (foods.isEmpty()) Line("No saved foods yet.", lighten = true)
+                search.Header(foods.size)
+                if (all.isEmpty()) Line("No saved foods yet.", lighten = true)
                 foods.forEach { f ->
                     ListRow(
                         title = f.name,

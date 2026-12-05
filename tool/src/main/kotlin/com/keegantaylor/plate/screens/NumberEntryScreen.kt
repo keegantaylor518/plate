@@ -67,13 +67,16 @@ class NumberEntryScreen(
     private val note: String? = null,
 ) : SimpleLightScreen<NumberEntryResult>(sealedActivity) {
 
+    // State lives on the screen, not in `remember`: the keyboard takes this screen out of
+    // composition while it's open, and anything remembered would be lost (a typed name included).
+    private val digits = mutableStateListOf(*fields.map { it.value?.takeIf { v -> v > 0 }?.toString() ?: "" }.toTypedArray())
+    private var active by mutableIntStateOf(0)
+    private var fresh by mutableStateOf(true)
+    private var nameText by mutableStateOf(name)
+    private var star by mutableStateOf(false)
+
     @Composable
     override fun Content() {
-        val digits = remember { mutableStateListOf(*fields.map { it.value?.takeIf { v -> v > 0 }?.toString() ?: "" }.toTypedArray()) }
-        var active by remember { mutableIntStateOf(0) }
-        var fresh by remember { mutableStateOf(true) }
-        var nameText by remember { mutableStateOf(name) }
-        var star by remember { mutableStateOf(false) }
 
         fun activate(i: Int) {
             active = i

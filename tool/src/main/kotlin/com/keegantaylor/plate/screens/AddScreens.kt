@@ -19,6 +19,7 @@ import com.keegantaylor.plate.data.Macros
 import com.keegantaylor.plate.data.PlateStore
 import com.keegantaylor.plate.data.Servings
 import com.keegantaylor.plate.data.Settings
+import com.keegantaylor.plate.data.search
 import com.keegantaylor.plate.ui.Gap
 import com.keegantaylor.plate.ui.Hero
 import com.keegantaylor.plate.ui.Line
@@ -96,6 +97,7 @@ class AddScreen(
 
     private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
     private var scanned by mutableStateOf<String?>(null)
+    private val search = FoodSearch()
 
     private fun quickAdd() {
         val settings = store.settings()
@@ -116,7 +118,8 @@ class AddScreen(
     @Composable
     override fun Content() {
         val revision by store.revision.collectAsState()
-        val foods = remember(revision) { store.foods() }
+        val all = remember(revision) { store.foods() }
+        val foods = remember(all, search.query) { all.search(search.query) }
         val settings = remember(revision) { store.settings() }
         val today = store.today()
 
@@ -132,6 +135,7 @@ class AddScreen(
         PlateFrame(
             title = if (date == today) "Add" else "Add to ${dayTitle(date, today)}",
             left = back { goBack(null) },
+            right = if (all.isEmpty()) null else search.button(this),
             bottom = listOf(
                 LightBarButton.LightIcon(LightIcons.CAMERA, onClick = { navigateTo(::ScanScreen) { scanned = it } }, contentDescription = "Scan a barcode"),
                 LightBarButton.Text("QUICK ADD", onClick = ::quickAdd),
@@ -139,7 +143,8 @@ class AddScreen(
             ),
         ) {
             PlateScroll {
-                if (foods.isEmpty()) {
+                search.Header(foods.size)
+                if (all.isEmpty()) {
                     Line("No saved foods yet.", lighten = true)
                     Gap(0.5f)
                     Line("Scan a package, or quick add the numbers and tap the star to keep them as a food. Next time it's one tap.", lighten = true)
@@ -166,6 +171,9 @@ class ServingsScreen(
     private val foodId: String,
 ) : SimpleLightScreen<Unit>(sealedActivity) {
 
+    // on the screen, so it survives a trip to Edit food
+    private var servings by mutableDoubleStateOf(1.0)
+
     private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
 
     @Composable
@@ -173,7 +181,6 @@ class ServingsScreen(
         val revision by store.revision.collectAsState()
         val food = remember(revision) { store.food(foodId) }
         val settings = remember(revision) { store.settings() }
-        var servings by remember { mutableDoubleStateOf(1.0) }
         if (food == null) {
             LaunchedEffect(Unit) { goBack(null) }
             return

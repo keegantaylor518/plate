@@ -4,6 +4,7 @@ import com.keegantaylor.plate.data.Macros
 import com.keegantaylor.plate.data.PlateFiles
 import com.keegantaylor.plate.data.PlateStore
 import com.keegantaylor.plate.data.Servings
+import com.keegantaylor.plate.data.search
 import com.keegantaylor.plate.ui.kcalStatus
 import java.io.File
 import java.nio.file.Files
@@ -135,5 +136,18 @@ class PlateStoreTest {
         assertEquals("kcal eaten", kcalStatus(1840, null))
         assertEquals("kcal  ·  1,160 left of 3,000", kcalStatus(1840, 3000))
         assertEquals("kcal  ·  160 over 3,000", kcalStatus(3160, 3000))
+    }
+}
+
+class FoodSearchTest {
+    private fun food(name: String) = com.keegantaylor.plate.data.Food(name, name, Macros(100, 10))
+    private val foods = listOf(food("Oats + whey"), food("Chicken rice bowl"), food("Protein shake"), food("Rice cakes"))
+
+    @Test
+    fun everyWordMustMatchInAnyOrderIgnoringCase() {
+        assertEquals(listOf("Oats + whey"), foods.search("WHEY oat").map { it.name })
+        assertEquals(listOf("Chicken rice bowl", "Rice cakes"), foods.search("rice").map { it.name })
+        assertEquals(emptyList(), foods.search("rice shake"))
+        assertEquals(foods, foods.search("   "))
     }
 }
