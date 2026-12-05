@@ -1,0 +1,107 @@
+package com.keegantaylor.plate.data
+
+import kotlinx.serialization.Serializable
+import kotlin.math.roundToInt
+
+/** Calories and grams for one serving, or a total. Whole numbers: nobody weighs protein to the decimal. */
+@Serializable
+data class Macros(
+    val kcal: Int = 0,
+    val protein: Int = 0,
+    val carbs: Int = 0,
+    val fat: Int = 0,
+) {
+    operator fun plus(o: Macros) = Macros(kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat)
+
+    fun times(servings: Double) = Macros(
+        (kcal * servings).roundToInt(),
+        (protein * servings).roundToInt(),
+        (carbs * servings).roundToInt(),
+        (fat * servings).roundToInt(),
+    )
+
+    val isEmpty get() = kcal == 0 && protein == 0 && carbs == 0 && fat == 0
+
+    companion object {
+        val ZERO = Macros()
+    }
+}
+
+/** Something you eat often, saved by name so logging it is one tap. */
+@Serializable
+data class Food(
+    val id: String,
+    val name: String,
+    val perServing: Macros,
+    val uses: Int = 0,
+    val lastUsedMillis: Long = 0,
+)
+
+/** One thing eaten on one day. Per-serving values are copied in, so editing a saved food never rewrites history. */
+@Serializable
+data class Entry(
+    val id: String,
+    val time: String, // HH:mm, local
+    val name: String,
+    val perServing: Macros,
+    val servings: Double = 1.0,
+    val foodId: String? = null,
+) {
+    val total: Macros get() = perServing.times(servings)
+}
+
+@Serializable
+data class DayLog(
+    val date: String, // yyyy-MM-dd
+    val entries: List<Entry> = emptyList(),
+) {
+    val total: Macros get() = entries.fold(Macros.ZERO) { acc, e -> acc + e.total }
+}
+
+@Serializable
+data class Goals(
+    val kcal: Int? = null,
+    val protein: Int? = null,
+    val carbs: Int? = null,
+    val fat: Int? = null,
+)
+
+@Serializable
+data class Settings(
+    val goals: Goals = Goals(),
+    val trackCarbsFat: Boolean = false,
+)
+
+/** Averages count only days that have entries, so a day you didn't log doesn't read as a day you didn't eat. */
+data class WeekSummary(
+    val days: List<DayLog>,
+) {
+    val loggedDays: List<DayLog> get() = days.filter { it.entries.isNotEmpty() }
+    val average: Macros?
+        get() {
+            val logged = loggedDays
+            if (logged.isEmpty()) return null
+            val sum = logged.fold(Macros.ZERO) { acc, d -> acc + d.total }
+            val n = logged.size.toDouble()
+            return Macros(
+                (sum.kcal / n).roundToInt(),
+                (sum.protein / n).roundToInt(),
+                (sum.carbs / n).roundToInt(),
+                (sum.fat / n).roundToInt(),
+            )
+        }
+}
+
+object Servings {
+    const val STEP = 0.5
+    const val MIN = 0.5
+    const val MAX = 20.0
+
+    fun up(s: Double) = (s + STEP).coerceAtMost(MAX)
+    fun down(s: Double) = (s - STEP).coerceAtLeast(MIN)
+
+    fun label(s: Double): String {
+        val n = if (s % 1.0 == 0.0) s.toInt().toString() else s.toString()
+        return if (s == 1.0) "1 serving" else "$n servings"
+    }
+}
