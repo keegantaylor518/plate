@@ -1,5 +1,6 @@
 package com.keegantaylor.plate.debug
 
+import com.keegantaylor.plate.data.FoodNames
 import com.keegantaylor.plate.data.Goals
 import com.keegantaylor.plate.data.Macros
 import com.keegantaylor.plate.data.PlateStore
@@ -9,8 +10,8 @@ import kotlin.random.Random
 
 /**
  * DEBUG BUILD ONLY (debug-seed branch). Fills a fresh install with three weeks of history built
- * from real Open Food Facts products (pulled 2026-12-05: names, per-serving values and
- * Nutri-Scores exactly as Open Food Facts lists them), plus a few home-made foods.
+ * from real Open Food Facts products (pulled 2026-12-05: English names, per-serving values
+ * and Nutri-Scores as Open Food Facts lists them; names tidied the way a scan tidies them), plus a few home-made foods.
  */
 object DebugSeed {
 
@@ -29,7 +30,7 @@ object DebugSeed {
         F("0888849000012", "Chocolate Chip Cookie Dough", 190, 21, 22, 9, null, "1 serving (60 g)"),
         F("0857777004232", "Chocolate Sea Salt RXBAR", 200, 12, 23, 8, "d", "1 bar (52 g)"),
         F("0875045182383", "Grass Fed Ground Beef 80/20", 314, 21, 0, 25, "d", "4 ONZ (112 g)"),
-        F("8076809523509", "Pâtes linguine collezione 500g", 287, 10, 57, 2, "a", "80 g"),
+        F("8076809523509", "Barilla Linguine n.13", 287, 10, 57, 2, "a", "80 g"),
         F("0016000264694", "Oats 'N Honey Granola Bars", 190, 3, 29, 8, "d", "42 g"),
         F("0748927059113", "Gold Standard 100% Whey Extreme Milk Chocolate", 120, 24, 3, 2, null, "1 scoop (32 g)"),
         F("0048500205723", "No Calcium OJ", 108, 2, 26, 0, "c", "240ml"),
@@ -74,7 +75,8 @@ object DebugSeed {
         store.updateSettings { it.copy(goals = Goals(kcal = 3000, protein = 180), trackCarbsFat = false) }
         store.foods().forEach { store.deleteFood(it.id) }
         val byName = mutableMapOf<String, String>()
-        products.forEach { p -> byName[p.name] = store.saveFood(null, p.name, p.macros, barcode = p.code, nutriScore = p.nutriScore).id }
+        // names go through the same tidy-up a real scan does
+        products.forEach { p -> byName[p.name] = store.saveFood(null, FoodNames.clean(p.name), p.macros, barcode = p.code, nutriScore = p.nutriScore).id }
         home.forEach { h -> byName[h.name] = store.saveFood(null, h.name, h.m).id }
 
         val rnd = Random(518)
@@ -99,7 +101,7 @@ object DebugSeed {
             // dinner, skipped on part of today so the day reads as in progress
             if (back > 0) {
                 meals += Triple(listOf("Spaghetti and meat sauce", "Grass Fed Ground Beef 80/20", "Chicken rice bowl").random(rnd), if (rnd.nextBoolean()) 1.5 else 1.0, 19)
-                if (meals.last().first == "Grass Fed Ground Beef 80/20") meals += Triple("Pâtes linguine collezione 500g", 1.5, 19)
+                if (meals.last().first == "Grass Fed Ground Beef 80/20") meals += Triple("Barilla Linguine n.13", 1.5, 19)
                 if (rnd.nextInt(3) > 0) meals += Triple("Premier Protein Vanilla Shake", 1.0, 21)
                 if (rnd.nextInt(3) > 0) meals += Triple("Organic Whole Milk", 1.0, 21)
             }

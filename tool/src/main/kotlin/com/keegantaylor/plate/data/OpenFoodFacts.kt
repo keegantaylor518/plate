@@ -34,8 +34,8 @@ object OpenFoodFacts {
         data object Offline : Lookup
     }
 
-    private const val FIELDS = "product_name,brands,serving_size,serving_quantity,nutriscore_grade,nutriments"
-    private const val USER_AGENT = "Plate/0.4.0 (Light Phone tool; github.com/keegantaylor518/plate)"
+    private const val FIELDS = "product_name,product_name_en,generic_name_en,lang,brands,serving_size,serving_quantity,nutriscore_grade,nutriments"
+    private const val USER_AGENT = "Plate/0.4.1 (Light Phone tool; github.com/keegantaylor518/plate)"
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun lookup(barcode: String): Lookup = withContext(Dispatchers.IO) {
@@ -72,10 +72,12 @@ object OpenFoodFacts {
         fun kcal(suffix: String): Double? = num("energy-kcal$suffix") ?: num("energy-kj$suffix")?.let { it / 4.184 }
 
         val grade = nutriScoreLabel(product.str("nutriscore_grade"))?.lowercase()
-        val name = listOfNotNull(
-            product.str("product_name"),
-            product.str("brands")?.substringBefore(','),
-        ).firstOrNull() ?: "Scanned food"
+        // the English name when there is one; a foreign-language name only as a last resort
+        val brand = product.str("brands")?.substringBefore(',')?.trim()
+        val english = product.str("product_name_en")
+            ?: product.str("product_name")?.takeIf { (product.str("lang") ?: "en") == "en" }
+            ?: product.str("generic_name_en")?.let { g -> listOfNotNull(brand, g).joinToString(" ") }
+        val name = FoodNames.clean(english ?: product.str("product_name") ?: brand ?: "Scanned food")
 
         val servingKcal = kcal("_serving")
         if (servingKcal != null) {
