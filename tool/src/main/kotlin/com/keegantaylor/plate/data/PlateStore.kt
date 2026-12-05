@@ -76,7 +76,15 @@ class PlateStore(
         return entry
     }
 
-    fun updateEntry(date: LocalDate, entry: Entry) {
+    /** Debug seeding: an entry at a given time. */
+    fun addEntryAt(date: LocalDate, time: LocalTime, name: String, perServing: Macros, servings: Double, foodId: String?) {
+        val entry = Entry(newId(), time.format(TIME), name, perServing, servings, foodId)
+        val log = day(date)
+        saveDay(date, log.copy(entries = (log.entries + entry).sortedBy { it.time }))
+        if (foodId != null) markUsed(foodId)
+    }
+
+        fun updateEntry(date: LocalDate, entry: Entry) {
         val log = day(date)
         saveDay(date, log.copy(entries = log.entries.map { if (it.id == entry.id) entry else it }))
     }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.keegantaylor.plate.BuildInfo
 import com.keegantaylor.plate.Plate
+import com.keegantaylor.plate.debug.DebugScreen
 import com.keegantaylor.plate.data.Goals
 import com.keegantaylor.plate.data.PlateStore
 import com.keegantaylor.plate.data.Target
@@ -145,6 +146,7 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                     navigateTo(::FoodsScreen)
                 }
                 ListRow("About", "Version ${BuildInfo.VERSION}") { navigateTo(::AboutScreen) }
+                ListRow("Debug", "Test barcodes, reseed") { navigateTo(::DebugScreen) } // debug-seed branch only
             }
         }
     }

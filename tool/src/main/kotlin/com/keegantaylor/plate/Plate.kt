@@ -29,7 +29,12 @@ object Plate {
     private var instance: PlateStore? = null
 
     fun store(share: LightFileShare): PlateStore =
-        instance ?: synchronized(this) { instance ?: PlateStore(ShareFiles(share)).also { instance = it } }
+        instance ?: synchronized(this) {
+            instance ?: PlateStore(ShareFiles(share)).also {
+                com.keegantaylor.plate.debug.DebugSeed.seedIfEmpty(it) // debug-seed branch only
+                instance = it
+            }
+        }
 
     internal fun reloadIfOpen() = instance?.reload()
 }
