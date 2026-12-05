@@ -1,0 +1,144 @@
+package com.keegantaylor.plate.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import com.keegantaylor.plate.Plate
+import com.keegantaylor.plate.data.OpenFoodFacts
+import com.keegantaylor.plate.data.OpenFoodFacts.Lookup
+import com.keegantaylor.plate.data.PlateStore
+import com.keegantaylor.plate.ui.Gap
+import com.keegantaylor.plate.ui.Line
+import com.keegantaylor.plate.ui.PlateFrame
+import com.keegantaylor.plate.ui.PlateScroll
+import com.keegantaylor.plate.ui.back
+import com.thelightphone.sdk.LightQrCodeScanner
+import com.thelightphone.sdk.SealedLightActivity
+import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.ui.LightBarButton
+import com.thelightphone.sdk.ui.LightBarcodeFormats
+import com.thelightphone.sdk.ui.LightTheme
+import com.thelightphone.sdk.ui.LightThemeController
+import com.thelightphone.sdk.ui.LightThemeTokens
+import java.time.LocalDate
+
+private val PACKAGE_CODES = listOf(
+    LightBarcodeFormats.UPC_A,
+    LightBarcodeFormats.UPC_E,
+    LightBarcodeFormats.EAN_13,
+    LightBarcodeFormats.EAN_8,
+)
+
+/** The camera. Returns the barcode's digits. */
+class ScanScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<String>(sealedActivity) {
+    @Composable
+    override fun Content() {
+        val themeColors by LightThemeController.colors.collectAsState()
+        var scanned by remember { mutableStateOf<String?>(null) }
+
+        LightTheme(colors = themeColors) {
+            LightQrCodeScanner(
+                title = "Scan barcode",
+                formats = PACKAGE_CODES,
+                onScanned = {},
+                onScannedBarcode = { if (scanned == null) scanned = it.value },
+                onBack = { goBack(null) },
+                modifier = Modifier.background(LightThemeTokens.colors.background),
+            )
+        }
+        // the scanner asks for navigation to wait until it has handed over the result
+        LaunchedEffect(scanned) {
+            scanned?.let { goBack(it) }
+        }
+    }
+}
+
+/**
+ * Looks a scanned code up, then opens the number pad filled with what it found so the label
+ * can be checked before anything is saved. Not found, or no connection: an empty pad, and the
+ * food is still saved with its barcode, so it never needs looking up again.
+ */
+class LookupScreen(
+    sealedActivity: SealedLightActivity,
+    private val date: LocalDate,
+    private val barcode: String,
+) : SimpleLightScreen<Unit>(sealedActivity) {
+
+    private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
+
+    private fun openPad(name: String, values: com.keegantaylor.plate.data.Macros?, note: String) {
+        val settings = store.settings()
+        navigateTo({
+            NumberEntryScreen(it, "Check label", macroFields(values, settings), action = "LOG", name = name, note = note)
+        }) { r ->
+            val food = store.saveFood(null, r.name ?: name, r.toMacros(values), barcode = barcode)
+            store.addEntry(date, food.name, food.perServing, foodId = food.id)
+            goBack(Unit)
+        }
+    }
+
+    private fun openFound(r: Lookup.Found) {
+        val basis = if (r.per100g) "Per 100 g (no serving size listed)" else "Per ${r.basis}"
+        openPad(r.name, r.perServing, "$basis  ·  Open Food Facts")
+    }
+
+    @Composable
+    override fun Content() {
+        var result by remember { mutableStateOf<Lookup?>(null) }
+        var attempt by remember { mutableIntStateOf(0) }
+
+        LaunchedEffect(attempt) {
+            result = null
+            val r = OpenFoodFacts.lookup(barcode)
+            result = r
+            if (r is Lookup.Found) openFound(r)
+        }
+
+        val r = result
+        PlateFrame(
+            title = "Barcode",
+            left = back { goBack(null) },
+            bottom = when (r) {
+                Lookup.Offline -> listOf(
+                    LightBarButton.Text("RETRY", onClick = { attempt++ }),
+                    LightBarButton.Text("TYPE IT", onClick = { openPad("", null, "Barcode $barcode") }),
+                )
+                Lookup.NotFound, Lookup.NoNutrition -> listOf(
+                    LightBarButton.Text("TYPE IT IN", onClick = { openPad("", null, "Barcode $barcode") }),
+                )
+                is Lookup.Found -> listOf(LightBarButton.Text("CHECK LABEL", onClick = { openFound(r) }))
+                null -> null
+            },
+        ) {
+            PlateScroll {
+                Gap(4f)
+                when (r) {
+                    null -> Line("Looking up $barcode…", lighten = true)
+                    is Lookup.Found -> Line("Found it.", lighten = true)
+                    Lookup.NotFound -> {
+                        Line("Not in Open Food Facts.")
+                        Gap(0.5f)
+                        Line("Type the label in once. Plate keeps it with this barcode, so the next scan is instant.", lighten = true)
+                    }
+                    Lookup.NoNutrition -> {
+                        Line("Found the product, but no nutrition facts.")
+                        Gap(0.5f)
+                        Line("Type the label in once. Plate keeps it with this barcode, so the next scan is instant.", lighten = true)
+                    }
+                    Lookup.Offline -> {
+                        Line("Couldn't reach Open Food Facts.")
+                        Gap(0.5f)
+                        Line("Check your connection and retry, or type the label in.", lighten = true)
+                    }
+                }
+            }
+        }
+    }
+}

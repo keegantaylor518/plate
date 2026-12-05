@@ -64,6 +64,7 @@ class NumberEntryScreen(
     private val action: String,
     private val name: String? = null,
     private val allowSaveFood: Boolean = false,
+    private val note: String? = null,
 ) : SimpleLightScreen<NumberEntryResult>(sealedActivity) {
 
     @Composable
@@ -143,6 +144,9 @@ class NumberEntryScreen(
                 }
                 if (star) {
                     LightText("Also saved as a food", variant = LightTextVariant.Detail, lighten = true)
+                }
+                if (note != null) {
+                    LightText(note, variant = LightTextVariant.Detail, lighten = true)
                 }
             }
             Keypad(

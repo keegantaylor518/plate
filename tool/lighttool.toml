@@ -1,9 +1,9 @@
 [tool]
 id = "com.keegantaylor.plate"
 label = "Plate"
-versionCode = 1
-versionName = "0.1.0"
-permissions = []
+versionCode = 2
+versionName = "0.2.0"
+permissions = ["android.permission.CAMERA", "android.permission.INTERNET"]
 capabilities = ["tool-manager-provider"]
 orientation = "portrait"
 # for the LightOS emulator, use the line below and build with -DlightSdk.allowAltServerPackage=true

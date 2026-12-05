@@ -236,7 +236,9 @@ class AboutScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Unit>
             PlateScroll {
                 Line("Plate ${BuildInfo.VERSION}")
                 Gap(1f)
-                Line("Calories and macros, typed in. No food database, no account, no internet.")
+                Line("Calories and macros, typed in or scanned. No account, no tracking.")
+                Gap(1f)
+                Line("Scanning a barcode you haven't saved before sends that barcode number, and nothing else, to Open Food Facts (openfoodfacts.org) to look the product up. After that the food is saved with its barcode and scans stay on the phone.", lighten = true)
                 Gap(1f)
                 Line("Everything stays on this phone as plain files. Open the Tool Manager to browse them, export a CSV, or turn on backups for Plate in Settings > Backups > Sources.", lighten = true)
                 Gap(1f)

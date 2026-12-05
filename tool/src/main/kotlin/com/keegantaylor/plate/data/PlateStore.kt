@@ -105,10 +105,13 @@ class PlateStore(
 
     fun food(id: String): Food? = loadFoods().firstOrNull { it.id == id }
 
-    fun saveFood(id: String?, name: String, perServing: Macros): Food {
+    fun foodByBarcode(code: String): Food? =
+        loadFoods().firstOrNull { it.barcode != null && OpenFoodFacts.sameCode(it.barcode, code) }
+
+    fun saveFood(id: String?, name: String, perServing: Macros, barcode: String? = null): Food {
         val existing = id?.let(::food)
-        val food = existing?.copy(name = name, perServing = perServing)
-            ?: Food(id = newId(), name = name, perServing = perServing)
+        val food = existing?.copy(name = name, perServing = perServing, barcode = barcode ?: existing.barcode)
+            ?: Food(id = newId(), name = name, perServing = perServing, barcode = barcode)
         val list = loadFoods().filterNot { it.id == food.id } + food
         storeFoods(list)
         return food

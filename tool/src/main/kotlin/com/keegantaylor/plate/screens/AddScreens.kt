@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -94,6 +95,7 @@ class AddScreen(
 ) : SimpleLightScreen<Unit>(sealedActivity) {
 
     private val store: PlateStore by lazy { Plate.store(lightContext.fileShare) }
+    private var scanned by mutableStateOf<String?>(null)
 
     private fun quickAdd() {
         val settings = store.settings()
@@ -118,16 +120,29 @@ class AddScreen(
         val settings = remember(revision) { store.settings() }
         val today = store.today()
 
+        // a saved food with this barcode logs like any saved food; a new one gets looked up
+        LaunchedEffect(scanned) {
+            val code = scanned ?: return@LaunchedEffect
+            scanned = null
+            val known = store.foodByBarcode(code)
+            if (known != null) navigateTo({ ServingsScreen(it, date, known.id) }) { goBack(Unit) }
+            else navigateTo({ LookupScreen(it, date, code) }) { goBack(Unit) }
+        }
+
         PlateFrame(
             title = if (date == today) "Add" else "Add to ${dayTitle(date, today)}",
             left = back { goBack(null) },
-            bottom = listOf(LightBarButton.Text("QUICK ADD", onClick = ::quickAdd)),
+            bottom = listOf(
+                LightBarButton.LightIcon(LightIcons.CAMERA, onClick = { navigateTo(::ScanScreen) { scanned = it } }, contentDescription = "Scan a barcode"),
+                LightBarButton.Text("QUICK ADD", onClick = ::quickAdd),
+                null,
+            ),
         ) {
             PlateScroll {
                 if (foods.isEmpty()) {
                     Line("No saved foods yet.", lighten = true)
                     Gap(0.5f)
-                    Line("Quick add the numbers, and tap the star to keep them as a food. Next time it's one tap.", lighten = true)
+                    Line("Scan a package, or quick add the numbers and tap the star to keep them as a food. Next time it's one tap.", lighten = true)
                 } else {
                     foods.forEach { f ->
                         ListRow(

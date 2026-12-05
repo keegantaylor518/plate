@@ -1,8 +1,8 @@
 # Plate
 
-Calories and macros for the Light Phone III, typed in.
+Calories and macros for the Light Phone III, typed in or scanned.
 
-Plate is a Light SDK tool. There's no food database, no barcode scanner and no account. You type numbers on a dial-pad, and anything you eat often gets saved by name, so after the first week logging a meal is two taps.
+Plate is a Light SDK tool. There's no food search and no account. You scan a package's barcode or type numbers on a dial-pad, and anything you eat often gets saved by name, so after the first week logging a meal is two taps.
 
 It's the companion to [Beam](https://github.com/keegantaylor518/beam), which shows what your wearable recorded. Plate covers the half your watch can't measure: what you ate.
 
@@ -10,6 +10,7 @@ It's the companion to [Beam](https://github.com/keegantaylor518/beam), which sho
 
 - **Day page.** Calories eaten as the big number, then how many are left against your goal, then protein. Carbs and fat show up too if you turn them on. The day's entries are listed underneath. The arrows or a swipe move between days.
 - **Add.** Your saved foods, most-used first. Tap one, adjust servings in halves, then LOG. **Quick add** opens the number pad for one-off meals. Tap the star there to keep the numbers as a saved food.
+- **Scan.** The camera button on Add reads UPC/EAN barcodes. A new product is looked up on [Open Food Facts](https://openfoodfacts.org) and opens the number pad filled in with its per-serving numbers (or per 100 g when no serving is listed), so you can check them against the label before logging. It's then saved with its barcode, so scanning it again is instant and needs no connection. Not found or offline: type the label in once and it's kept with the barcode.
 - **Number pad.** Calories, then → to protein (then carbs and fat). The first digit typed replaces the old value, so a correction is one or two taps.
 - **Week.** Monday to Sunday, with the daily average counted only over the days you logged, so a day you forgot doesn't drag the average down. Tap a day to open it.
 - **Settings.** Calorie and protein goals, and carbs and fat on or off with their goals. Also your saved foods and an About page.
@@ -29,7 +30,7 @@ data/settings.json     goals and options
 
 - **Tool Manager:** browse or replace those files, or run **Export CSV** to download every entry as a spreadsheet (date, time, name, servings, kcal, protein, carbs, fat).
 - **Backups:** both folders are marked backup-able. Turn Plate on in Settings > Backups > Sources on the phone.
-- **Nothing leaves the phone.** Plate requests no permissions, not even internet.
+- **Permissions:** camera (scanning) and internet (barcode lookups). The only thing that leaves the phone is the barcode number of a product you haven't saved yet, sent to Open Food Facts. Logs, foods and goals never do.
 
 If a file can't be read (say, a bad hand edit), Plate sets it aside as `*.unreadable-<time>` instead of overwriting it.
 

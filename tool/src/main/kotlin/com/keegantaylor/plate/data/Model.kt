@@ -35,6 +35,8 @@ data class Food(
     val perServing: Macros,
     val uses: Int = 0,
     val lastUsedMillis: Long = 0,
+    /** Set when the food came from a scan, so the next scan of it needs no lookup. */
+    val barcode: String? = null,
 )
 
 /** One thing eaten on one day. Per-serving values are copied in, so editing a saved food never rewrites history. */
