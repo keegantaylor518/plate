@@ -35,7 +35,7 @@ object OpenFoodFacts {
     }
 
     private const val FIELDS = "product_name,product_name_en,generic_name_en,lang,brands,serving_size,serving_quantity,nutriscore_grade,nutriments"
-    private const val USER_AGENT = "Plate/0.4.1 (Light Phone tool; github.com/keegantaylor518/plate)"
+    private const val USER_AGENT = "Plate/1.0.0 (Light Phone tool; github.com/keegantaylor518/plate)"
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun lookup(barcode: String): Lookup = withContext(Dispatchers.IO) {
