@@ -45,7 +45,10 @@ import java.time.LocalDate
 
 // ---- shared helpers ------------------------------------------------------------------------------
 
-/** Number fields for a food's values. Carbs and fat appear if you track them, or with [all]. */
+/**
+ * Number fields for a food's values. Carbs and fat, and fiber/sugar/sodium, appear when tracked;
+ * [all] shows everything (the check-label screen, since a label has it all).
+ */
 internal fun macroFields(m: Macros?, settings: Settings, all: Boolean = false): List<NumberField> = buildList {
     add(NumberField("kcal", "Calories", "kcal", m?.kcal, maxDigits = 4))
     add(NumberField("protein", "Protein", "g", m?.protein))
@@ -53,15 +56,26 @@ internal fun macroFields(m: Macros?, settings: Settings, all: Boolean = false): 
         add(NumberField("carbs", "Carbs", "g", m?.carbs))
         add(NumberField("fat", "Fat", "g", m?.fat))
     }
+    if (all || settings.trackMicros) {
+        add(NumberField("fiber", "Fiber", "g", m?.fiber, optional = true))
+        add(NumberField("sugar", "Sugar", "g", m?.sugar, optional = true))
+        add(NumberField("sodium", "Sodium", "mg", m?.sodium, maxDigits = 4, optional = true))
+    }
 }
 
-/** Read the pad's values back, keeping carbs/fat as they were if they weren't on the pad. */
-internal fun NumberEntryResult.toMacros(previous: Macros? = null) = Macros(
-    kcal = values["kcal"] ?: 0,
-    protein = values["protein"] ?: 0,
-    carbs = values["carbs"] ?: previous?.carbs ?: 0,
-    fat = values["fat"] ?: previous?.fat ?: 0,
-)
+/** Read the pad's values back. Anything that wasn't on the pad keeps its previous value. */
+internal fun NumberEntryResult.toMacros(previous: Macros? = null): Macros {
+    fun opt(key: String, old: Int?) = if (key in shown) values[key] else old
+    return Macros(
+        kcal = values["kcal"] ?: 0,
+        protein = values["protein"] ?: 0,
+        carbs = values["carbs"] ?: previous?.carbs ?: 0,
+        fat = values["fat"] ?: previous?.fat ?: 0,
+        fiber = opt("fiber", previous?.fiber),
+        sugar = opt("sugar", previous?.sugar),
+        sodium = opt("sodium", previous?.sodium),
+    )
+}
 
 internal const val QUICK_ADD_NAME = "Quick add"
 

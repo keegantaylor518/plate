@@ -35,7 +35,7 @@ object OpenFoodFacts {
     }
 
     private const val FIELDS = "product_name,product_name_en,generic_name_en,lang,brands,serving_size,serving_quantity,nutriscore_grade,nutriments"
-    private const val USER_AGENT = "Plate/1.0.0 (Light Phone tool; github.com/keegantaylor518/plate)"
+    private const val USER_AGENT = "Plate/1.1.0 (Light Phone tool; github.com/keegantaylor518/plate)"
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun lookup(barcode: String): Lookup = withContext(Dispatchers.IO) {
@@ -86,6 +86,9 @@ object OpenFoodFacts {
                 protein = (num("proteins_serving") ?: 0.0).roundToInt(),
                 carbs = (num("carbohydrates_serving") ?: 0.0).roundToInt(),
                 fat = (num("fat_serving") ?: 0.0).roundToInt(),
+                fiber = num("fiber_serving")?.roundToInt(),
+                sugar = num("sugars_serving")?.roundToInt(),
+                sodium = num("sodium_serving")?.let { (it * 1000).roundToInt() }, // grams in Open Food Facts
             )
             val basis = product.str("serving_size") ?: "1 serving"
             return Lookup.Found(name, m, basis, per100g = false, nutriScore = grade)
@@ -97,6 +100,9 @@ object OpenFoodFacts {
             protein = (num("proteins_100g") ?: 0.0).roundToInt(),
             carbs = (num("carbohydrates_100g") ?: 0.0).roundToInt(),
             fat = (num("fat_100g") ?: 0.0).roundToInt(),
+            fiber = num("fiber_100g")?.roundToInt(),
+            sugar = num("sugars_100g")?.roundToInt(),
+            sodium = num("sodium_100g")?.let { (it * 1000).roundToInt() },
         )
         return Lookup.Found("$name (100 g)", m, "100 g", per100g = true, nutriScore = grade)
     }

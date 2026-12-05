@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 (in development)
+
+- **Fiber, sugar and sodium**, off by default (Settings › Fiber, sugar, sodium). Scanned foods fill them in from Open Food Facts; quick adds can leave them blank. A blank value means "not known", which isn't the same as 0, so the day page says when a total only covers some entries ("from 5 of 7 entries"). The number pad pages four fields at a time when there are more.
+- **Supplements:** a daily checklist set up in Settings › Supplements, each with an optional dose. The day page shows "Supplements 2 of 3", tap to check them off, and the week page shows how many days you took each one.
+- CSV export adds fiber, sugar and sodium columns.
+
+Version code 8 is kept for the 1.0.0 final.
+
 ## 1.0.0-rc.1 (2026-12-05)
 
 Release candidate for 1.0. Nothing new since 0.4.1; this is the version to test on hardware.

@@ -38,10 +38,15 @@ data class NumberField(
     val unit: String,
     val value: Int?,
     val maxDigits: Int = 3,
+    /** Can be left blank, meaning "not known" (fiber, sugar, sodium). A typed 0 stays 0. */
+    val optional: Boolean = false,
 )
 
 data class NumberEntryResult(
+    /** Every mandatory field, and the optional ones that were filled in. */
     val values: Map<String, Int>,
+    /** Every field that was on the pad, so a cleared optional field reads as "now unknown". */
+    val shown: Set<String>,
     val name: String?,
     val saveAsFood: Boolean,
 )
@@ -57,6 +62,8 @@ data class NumberEntryResult(
  * [allowSaveFood]: shows a star in the bottom bar; with it on, logging also saves a food,
  * which needs a name, so the keyboard opens for one before finishing.
  */
+private const val PER_PAGE = 4
+
 class NumberEntryScreen(
     sealedActivity: SealedLightActivity,
     private val title: String,
@@ -69,7 +76,9 @@ class NumberEntryScreen(
 
     // State lives on the screen, not in `remember`: the keyboard takes this screen out of
     // composition while it's open, and anything remembered would be lost (a typed name included).
-    private val digits = mutableStateListOf(*fields.map { it.value?.takeIf { v -> v > 0 }?.toString() ?: "" }.toTypedArray())
+    private val digits = mutableStateListOf(*fields.map {
+        if (it.optional) it.value?.toString() ?: "" else it.value?.takeIf { v -> v > 0 }?.toString() ?: ""
+    }.toTypedArray())
     private var active by mutableIntStateOf(0)
     private var fresh by mutableStateOf(true)
     private var nameText by mutableStateOf(name)
@@ -86,7 +95,7 @@ class NumberEntryScreen(
         fun type(d: Char) {
             val cur = if (fresh) "" else digits[active]
             fresh = false
-            val next = (cur + d).trimStart('0')
+            val next = (cur + d).trimStart('0').ifEmpty { if (fields[active].optional) "0" else "" }
             if (next.length <= fields[active].maxDigits) digits[active] = next
         }
 
@@ -95,7 +104,14 @@ class NumberEntryScreen(
             digits[active] = digits[active].dropLast(1)
         }
 
-        fun values() = fields.mapIndexed { i, f -> f.key to (digits[i].toIntOrNull() ?: 0) }.toMap()
+        fun values() = fields.mapIndexedNotNull { i, f ->
+            val v = digits[i].toIntOrNull()
+            when {
+                v != null -> f.key to v
+                f.optional -> null
+                else -> f.key to 0
+            }
+        }.toMap()
 
         fun askName(then: (String) -> Unit) {
             editText(title = "Name", text = nameText.orEmpty(), singleLine = true, submitLabel = "DONE") { r ->
@@ -109,9 +125,10 @@ class NumberEntryScreen(
         fun finish() {
             val v = values()
             if (v.values.all { it == 0 } && fields.size > 1) return // nothing entered
+            val keys = fields.map { it.key }.toSet()
             val needsName = (name != null || star) && nameText.isNullOrBlank()
-            if (needsName) askName { goBack(NumberEntryResult(v, it, star)) }
-            else goBack(NumberEntryResult(v, nameText, star))
+            if (needsName) askName { goBack(NumberEntryResult(v, keys, it, star)) }
+            else goBack(NumberEntryResult(v, keys, nameText, star))
         }
 
         val bottom = if (allowSaveFood) listOf(
@@ -136,14 +153,26 @@ class NumberEntryScreen(
                         onClick = { askName { } },
                     )
                 }
+                // four fields to a page, so the keypad keeps its size; → walks across pages
+                val page = active / PER_PAGE
+                val pages = (fields.size + PER_PAGE - 1) / PER_PAGE
                 fields.forEachIndexed { i, f ->
-                    val shown = digits[i].toIntOrNull()?.let { n(it) } ?: "0"
+                    if (i / PER_PAGE != page) return@forEachIndexed
+                    val shown = digits[i].toIntOrNull()?.let { n(it) } ?: if (f.optional) "—" else "0"
                     FieldRow(
                         label = f.label,
                         value = "$shown ${f.unit}",
                         active = i == active,
                         lightenValue = digits[i].isEmpty() && i != active,
                         onClick = { activate(i) },
+                    )
+                }
+                if (pages > 1) {
+                    LightText(
+                        "${page + 1} of $pages  ›",
+                        variant = LightTextVariant.Detail,
+                        lighten = true,
+                        modifier = Modifier.lightClickable { activate(((page + 1) % pages) * PER_PAGE) },
                     )
                 }
                 if (star) {

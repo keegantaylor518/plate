@@ -3,29 +3,56 @@ package com.keegantaylor.plate.data
 import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
-/** Calories and grams for one serving, or a total. Whole numbers: nobody weighs protein to the decimal. */
+/**
+ * Calories and grams for one serving, or a total. Whole numbers: nobody weighs protein to the decimal.
+ *
+ * Fiber, sugar and sodium are optional: null means "not known" (a quick add that didn't include
+ * them), which is different from 0. Sodium is in milligrams, as on a US label.
+ */
 @Serializable
 data class Macros(
     val kcal: Int = 0,
     val protein: Int = 0,
     val carbs: Int = 0,
     val fat: Int = 0,
+    val fiber: Int? = null,
+    val sugar: Int? = null,
+    val sodium: Int? = null,
 ) {
-    operator fun plus(o: Macros) = Macros(kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat)
+    /** Known values add up; an unknown on one side doesn't erase what's known on the other. */
+    operator fun plus(o: Macros) = Macros(
+        kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat,
+        addKnown(fiber, o.fiber), addKnown(sugar, o.sugar), addKnown(sodium, o.sodium),
+    )
 
     fun times(servings: Double) = Macros(
         (kcal * servings).roundToInt(),
         (protein * servings).roundToInt(),
         (carbs * servings).roundToInt(),
         (fat * servings).roundToInt(),
+        fiber?.let { (it * servings).roundToInt() },
+        sugar?.let { (it * servings).roundToInt() },
+        sodium?.let { (it * servings).roundToInt() },
     )
 
     val isEmpty get() = kcal == 0 && protein == 0 && carbs == 0 && fat == 0
 
+    /** True when fiber, sugar and sodium are all known. */
+    val hasMicros get() = fiber != null && sugar != null && sodium != null
+
     companion object {
         val ZERO = Macros()
+        private fun addKnown(a: Int?, b: Int?) = if (a == null && b == null) null else (a ?: 0) + (b ?: 0)
     }
 }
+
+/** A supplement on the daily checklist. No numbers: the question is only whether you took it. */
+@Serializable
+data class Supplement(
+    val id: String,
+    val name: String,
+    val dose: String? = null, // free text, e.g. "5 g" or "2 capsules"
+)
 
 /** Something you eat often, saved by name so logging it is one tap. */
 @Serializable
@@ -58,8 +85,13 @@ data class Entry(
 data class DayLog(
     val date: String, // yyyy-MM-dd
     val entries: List<Entry> = emptyList(),
+    /** Ids of the supplements checked off this day. */
+    val taken: List<String> = emptyList(),
 ) {
     val total: Macros get() = entries.fold(Macros.ZERO) { acc, e -> acc + e.total }
+
+    /** How many entries know their fiber, sugar and sodium, so a partial total can say so. */
+    val microsKnown: Int get() = entries.count { it.perServing.hasMicros }
 }
 
 @Serializable
@@ -74,6 +106,8 @@ data class Goals(
 data class Settings(
     val goals: Goals = Goals(),
     val trackCarbsFat: Boolean = false,
+    val trackMicros: Boolean = false,
+    val supplements: List<Supplement> = emptyList(),
 )
 
 /** Averages count only days that have entries, so a day you didn't log doesn't read as a day you didn't eat. */
@@ -87,13 +121,26 @@ data class WeekSummary(
             if (logged.isEmpty()) return null
             val sum = logged.fold(Macros.ZERO) { acc, d -> acc + d.total }
             val n = logged.size.toDouble()
+            fun avgOf(pick: (Macros) -> Int?): Int? {
+                val known = logged.mapNotNull { pick(it.total) }
+                return if (known.isEmpty()) null else (known.sum() / known.size.toDouble()).roundToInt()
+            }
             return Macros(
                 (sum.kcal / n).roundToInt(),
                 (sum.protein / n).roundToInt(),
                 (sum.carbs / n).roundToInt(),
                 (sum.fat / n).roundToInt(),
+                avgOf { it.fiber },
+                avgOf { it.sugar },
+                avgOf { it.sodium },
             )
         }
+
+    /** How many of this week's days, up to and including [today], had [supplementId] checked off. */
+    fun takenDays(supplementId: String, today: java.time.LocalDate): Pair<Int, Int> {
+        val upTo = days.filter { !java.time.LocalDate.parse(it.date).isAfter(today) }
+        return upTo.count { supplementId in it.taken } to upTo.size
+    }
 }
 
 object Servings {

@@ -156,11 +156,31 @@ class PlateStore(
         bump()
     }
 
-    // ---- export / reload --------------------------------------------------------------------
+    // ---- supplements ------------------------------------------------------------------------
+
+    fun toggleTaken(date: LocalDate, supplementId: String) {
+        val log = day(date)
+        val taken = if (supplementId in log.taken) log.taken - supplementId else log.taken + supplementId
+        saveDay(date, log.copy(taken = taken))
+    }
+
+    fun saveSupplement(id: String?, name: String, dose: String?): Supplement {
+        val s = Supplement(id ?: newId(), name, dose?.takeIf { it.isNotBlank() })
+        updateSettings { st ->
+            val list = st.supplements
+            st.copy(supplements = if (list.any { it.id == s.id }) list.map { if (it.id == s.id) s else it } else list + s)
+        }
+        return s
+    }
+
+    /** Removes it from the checklist. Days it was checked keep the record. */
+    fun deleteSupplement(id: String) = updateSettings { st -> st.copy(supplements = st.supplements.filterNot { it.id == id }) }
+
+        // ---- export / reload --------------------------------------------------------------------
 
     /** Every logged entry as one CSV, oldest first. For spreadsheets. */
     fun exportCsv(): String = buildString {
-        appendLine("date,time,name,servings,kcal,protein_g,carbs_g,fat_g")
+        appendLine("date,time,name,servings,kcal,protein_g,carbs_g,fat_g,fiber_g,sugar_g,sodium_mg")
         val dates = files.list(LOG_DIR)
             .filter { it.endsWith(".json") }
             .mapNotNull { runCatching { LocalDate.parse(it.removeSuffix(".json")) }.getOrNull() }
@@ -168,7 +188,12 @@ class PlateStore(
         for (date in dates) {
             for (e in day(date).entries) {
                 val t = e.total
-                appendLine(listOf(date.toString(), e.time, csv(e.name), servingsText(e.servings), t.kcal, t.protein, t.carbs, t.fat).joinToString(","))
+                appendLine(
+                    listOf(
+                        date.toString(), e.time, csv(e.name), servingsText(e.servings), t.kcal, t.protein, t.carbs, t.fat,
+                        t.fiber ?: "", t.sugar ?: "", t.sodium ?: "", // blank = not known
+                    ).joinToString(",")
+                )
             }
         }
     }

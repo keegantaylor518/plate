@@ -15,12 +15,35 @@ import kotlin.random.Random
  */
 object DebugSeed {
 
-    class Product(val code: String, val name: String, val kcal: Int, val protein: Int, val carbs: Int, val fat: Int, val nutriScore: String?, val serving: String) {
-        val macros get() = Macros(kcal, protein, carbs, fat)
-    }
+    class Product(val code: String, val name: String, val macros: Macros, val nutriScore: String?, val serving: String)
 
-    private fun F(code: String, name: String, kcal: Int, p: Int, c: Int, f: Int, ns: String?, serving: String) =
-        Product(code, name, kcal, p, c, f, ns, serving)
+    /** Fiber g, sugar g, sodium mg per serving from Open Food Facts (null where it lists none). */
+    private val micros: Map<String, List<Int?>> = mapOf(
+        "0643843714507" to listOf(0, 1, 250),
+        "0051500255162" to listOf(2, 3, 140),
+        "0742365264450" to listOf(0, 12, 135),
+        "0888849000012" to listOf(12, 1, 0),
+        "0857777004232" to listOf(5, 14, 190),
+        "0875045182383" to listOf(null, 0, 84),
+        "8076809523509" to listOf(2, 3, 3),
+        "0016000264694" to listOf(3, 11, 149),
+        "0748927059113" to listOf(1, 2, 130),
+        "0048500205723" to listOf(0, 22, 0),
+        "0048121277079" to listOf(2, 6, 420),
+        "0016000275263" to listOf(4, 2, 190),
+        "0096619488827" to listOf(0, 0, 929),
+        "0080000513090" to listOf(0, 1, 340),
+        "0030000010402" to listOf(4, 1, 0),
+        "08067308" to listOf(null, null, 0),
+        "0722252100900" to listOf(5, 17, 0),
+        "0705599011610" to listOf(5, 4, 450),
+        "0689544083016" to listOf(0, 5, 41),
+    )
+
+    private fun F(code: String, name: String, kcal: Int, p: Int, c: Int, f: Int, ns: String?, serving: String): Product {
+        val m = micros[code]
+        return Product(code, name, Macros(kcal, p, c, f, m?.get(0), m?.get(1), m?.get(2)), ns, serving)
+    }
 
     /** Saved as foods, with barcodes, so scanning one of these packages skips the lookup. */
     val products = listOf(
@@ -57,12 +80,15 @@ object DebugSeed {
 
     private class Home(val name: String, val m: Macros)
 
+    // two with fiber/sugar/sodium typed in, two without, so days show partial coverage
     private val home = listOf(
-        Home("Chicken rice bowl", Macros(780, 58, 80, 18)),
+        Home("Chicken rice bowl", Macros(780, 58, 80, 18, fiber = 6, sugar = 4, sodium = 1100)),
         Home("Steak burrito bowl", Macros(1050, 52, 110, 40)),
-        Home("Spaghetti and meat sauce", Macros(900, 45, 100, 30)),
+        Home("Spaghetti and meat sauce", Macros(900, 45, 100, 30, fiber = 9, sugar = 14, sodium = 1300)),
         Home("Eggs and toast", Macros(520, 30, 40, 24)),
     )
+
+    private val supplements = listOf("Creatine" to "5 g", "Vitamin D3" to "2,000 IU", "Fish oil" to "2 capsules")
 
     fun isEmpty(store: PlateStore) = store.foods().isEmpty() && store.day(store.today()).entries.isEmpty()
 
@@ -72,7 +98,8 @@ object DebugSeed {
 
     /** Overwrites goals, foods and the last 22 days. Older days and other files are left alone. */
     fun seed(store: PlateStore) {
-        store.updateSettings { it.copy(goals = Goals(kcal = 3000, protein = 180), trackCarbsFat = false) }
+        store.updateSettings { it.copy(goals = Goals(kcal = 3000, protein = 180), trackCarbsFat = false, trackMicros = true, supplements = emptyList()) }
+        val supIds = supplements.map { (n, d) -> store.saveSupplement(null, n, d).id }
         store.foods().forEach { store.deleteFood(it.id) }
         val byName = mutableMapOf<String, String>()
         // names go through the same tidy-up a real scan does
@@ -84,6 +111,13 @@ object DebugSeed {
         for (back in 21 downTo 0) {
             val date = today.minusDays(back.toLong())
             store.day(date).entries.forEach { store.deleteEntry(date, it.id) }
+            store.day(date).taken.forEach { store.toggleTaken(date, it) }
+            // creatine nearly every day, vitamin D most days, fish oil about half; nothing checked yet today
+            if (back > 0) {
+                if (rnd.nextInt(10) < 9) store.toggleTaken(date, supIds[0])
+                if (rnd.nextInt(10) < 7) store.toggleTaken(date, supIds[1])
+                if (rnd.nextBoolean()) store.toggleTaken(date, supIds[2])
+            }
             if (back in setOf(17, 9)) continue // two unlogged days, to test averages
             val meals = mutableListOf<Triple<String, Double, Int>>() // name, servings, hour
             // breakfast

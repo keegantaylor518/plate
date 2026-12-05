@@ -201,7 +201,18 @@ fun macroLines(total: Macros, settings: Settings): List<String> {
         lines += gramsLine("carbs", total.carbs, g.carbs)
         lines += gramsLine("fat", total.fat, g.fat)
     }
+    if (settings.trackMicros) lines += microsLine(total)
     return lines
+}
+
+/** "18 g fiber  ·  42 g sugar  ·  2,100 mg sodium", leaving out what isn't known. */
+fun microsLine(m: Macros): String {
+    val parts = listOfNotNull(
+        m.fiber?.let { "$it g fiber" },
+        m.sugar?.let { "$it g sugar" },
+        m.sodium?.let { "${n(it)} mg sodium" },
+    )
+    return if (parts.isEmpty()) "Fiber, sugar, sodium not listed" else parts.joinToString("  ·  ")
 }
 
 /** One-line summary for a list row: "520 kcal · 42 g protein". */
