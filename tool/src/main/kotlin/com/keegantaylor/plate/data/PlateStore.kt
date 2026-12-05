@@ -108,10 +108,14 @@ class PlateStore(
     fun foodByBarcode(code: String): Food? =
         loadFoods().firstOrNull { it.barcode != null && OpenFoodFacts.sameCode(it.barcode, code) }
 
-    fun saveFood(id: String?, name: String, perServing: Macros, barcode: String? = null): Food {
+    fun saveFood(id: String?, name: String, perServing: Macros, barcode: String? = null, nutriScore: String? = null): Food {
         val existing = id?.let(::food)
-        val food = existing?.copy(name = name, perServing = perServing, barcode = barcode ?: existing.barcode)
-            ?: Food(id = newId(), name = name, perServing = perServing, barcode = barcode)
+        val food = existing?.copy(
+            name = name,
+            perServing = perServing,
+            barcode = barcode ?: existing.barcode,
+            nutriScore = nutriScore ?: existing.nutriScore,
+        ) ?: Food(id = newId(), name = name, perServing = perServing, barcode = barcode, nutriScore = nutriScore)
         val list = loadFoods().filterNot { it.id == food.id } + food
         storeFoods(list)
         return food

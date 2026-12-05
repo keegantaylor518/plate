@@ -22,14 +22,20 @@ object OpenFoodFacts {
 
     sealed interface Lookup {
         /** [basis] says what one serving is, e.g. "1 portion (28 g)" or "100 g". */
-        data class Found(val name: String, val perServing: Macros, val basis: String, val per100g: Boolean) : Lookup
+        data class Found(
+            val name: String,
+            val perServing: Macros,
+            val basis: String,
+            val per100g: Boolean,
+            val nutriScore: String? = null,
+        ) : Lookup
         data object NotFound : Lookup
         data object NoNutrition : Lookup
         data object Offline : Lookup
     }
 
-    private const val FIELDS = "product_name,brands,serving_size,serving_quantity,nutriments"
-    private const val USER_AGENT = "Plate/0.3.0 (Light Phone tool; github.com/keegantaylor518/plate)"
+    private const val FIELDS = "product_name,brands,serving_size,serving_quantity,nutriscore_grade,nutriments"
+    private const val USER_AGENT = "Plate/0.4.0 (Light Phone tool; github.com/keegantaylor518/plate)"
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun lookup(barcode: String): Lookup = withContext(Dispatchers.IO) {
@@ -65,6 +71,7 @@ object OpenFoodFacts {
         fun num(key: String): Double? = n[key]?.jsonPrimitive?.doubleOrNull
         fun kcal(suffix: String): Double? = num("energy-kcal$suffix") ?: num("energy-kj$suffix")?.let { it / 4.184 }
 
+        val grade = nutriScoreLabel(product.str("nutriscore_grade"))?.lowercase()
         val name = listOfNotNull(
             product.str("product_name"),
             product.str("brands")?.substringBefore(','),
@@ -79,7 +86,7 @@ object OpenFoodFacts {
                 fat = (num("fat_serving") ?: 0.0).roundToInt(),
             )
             val basis = product.str("serving_size") ?: "1 serving"
-            return Lookup.Found(name, m, basis, per100g = false)
+            return Lookup.Found(name, m, basis, per100g = false, nutriScore = grade)
         }
 
         val kcal100 = kcal("_100g") ?: return Lookup.NoNutrition
@@ -89,7 +96,7 @@ object OpenFoodFacts {
             carbs = (num("carbohydrates_100g") ?: 0.0).roundToInt(),
             fat = (num("fat_100g") ?: 0.0).roundToInt(),
         )
-        return Lookup.Found("$name (100 g)", m, "100 g", per100g = true)
+        return Lookup.Found("$name (100 g)", m, "100 g", per100g = true, nutriScore = grade)
     }
 
     private fun JsonObject.str(key: String): String? =

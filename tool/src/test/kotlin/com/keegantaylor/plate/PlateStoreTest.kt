@@ -151,3 +151,26 @@ class FoodSearchTest {
         assertEquals(foods, foods.search("   "))
     }
 }
+
+class TargetTest {
+    private val goals = com.keegantaylor.plate.data.Goals(kcal = 3000, protein = 180)
+
+    @Test
+    fun withinTenPercentAndProteinMet() {
+        val t = com.keegantaylor.plate.data.Target
+        assertEquals(true, t.onTarget(Macros(2700, 180), goals))
+        assertEquals(true, t.onTarget(Macros(3300, 200), goals))
+        assertEquals(false, t.onTarget(Macros(2699, 200), goals)) // too low
+        assertEquals(false, t.onTarget(Macros(3000, 179), goals)) // protein short
+        assertEquals(true, t.onTarget(Macros(1200, 180), com.keegantaylor.plate.data.Goals(protein = 180)))
+        assertNull(t.onTarget(Macros(3000, 180), com.keegantaylor.plate.data.Goals()))
+    }
+
+    @Test
+    fun nutriScoreLabels() {
+        assertEquals("B", com.keegantaylor.plate.data.nutriScoreLabel("b"))
+        assertNull(com.keegantaylor.plate.data.nutriScoreLabel("unknown"))
+        assertNull(com.keegantaylor.plate.data.nutriScoreLabel("not-applicable"))
+        assertNull(com.keegantaylor.plate.data.nutriScoreLabel(null))
+    }
+}

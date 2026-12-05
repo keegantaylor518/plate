@@ -15,6 +15,7 @@ import com.keegantaylor.plate.Plate
 import com.keegantaylor.plate.data.OpenFoodFacts
 import com.keegantaylor.plate.data.OpenFoodFacts.Lookup
 import com.keegantaylor.plate.data.PlateStore
+import com.keegantaylor.plate.data.nutriScoreLabel
 import com.keegantaylor.plate.ui.Gap
 import com.keegantaylor.plate.ui.Line
 import com.keegantaylor.plate.ui.PlateFrame
@@ -133,12 +134,12 @@ class LookupScreen(
     private var attempt by mutableIntStateOf(0)
     private var lookedUp = -1
 
-    private fun openPad(name: String, values: com.keegantaylor.plate.data.Macros?, note: String) {
+    private fun openPad(name: String, values: com.keegantaylor.plate.data.Macros?, note: String, nutriScore: String? = null) {
         val settings = store.settings()
         navigateTo({
             NumberEntryScreen(it, "Check label", macroFields(values, settings), action = "LOG", name = name, note = note)
         }) { r ->
-            val food = store.saveFood(null, r.name ?: name, r.toMacros(values), barcode = barcode)
+            val food = store.saveFood(null, r.name ?: name, r.toMacros(values), barcode = barcode, nutriScore = nutriScore)
             store.addEntry(date, food.name, food.perServing, foodId = food.id)
             goBack(Unit)
         }
@@ -146,7 +147,8 @@ class LookupScreen(
 
     private fun openFound(r: Lookup.Found) {
         val basis = if (r.per100g) "Per 100 g (no serving size listed)" else "Per ${r.basis}"
-        openPad(r.name, r.perServing, "$basis  ·  Open Food Facts")
+        val score = nutriScoreLabel(r.nutriScore)?.let { "  ·  Nutri-Score $it" }.orEmpty()
+        openPad(r.name, r.perServing, "$basis$score  ·  Open Food Facts", r.nutriScore)
     }
 
     @Composable

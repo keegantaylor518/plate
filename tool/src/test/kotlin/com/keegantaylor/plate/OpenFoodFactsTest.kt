@@ -21,7 +21,7 @@ class OpenFoodFactsTest {
           "energy-kcal_100g":536,"energy-kcal_serving":152,
           "fat_100g":32,"fat_serving":9.07,
           "proteins_100g":3.5,"proteins_serving":0.992},
-          "product_name":"Original Potato Crisps","serving_quantity":28.349,"serving_size":"1 portion (28.349 g)"},
+          "product_name":"Original Potato Crisps","nutriscore_grade":"e","serving_quantity":28.349,"serving_size":"1 portion (28.349 g)"},
          "status":1,"status_verbose":"product found"}
     """.trimIndent()
 
@@ -32,6 +32,7 @@ class OpenFoodFactsTest {
         assertEquals(Macros(152, 1, 16, 9), r.perServing)
         assertEquals("1 portion (28.349 g)", r.basis)
         assertEquals(false, r.per100g)
+        assertEquals("e", r.nutriScore)
     }
 
     @Test

@@ -20,6 +20,7 @@ import com.keegantaylor.plate.data.PlateStore
 import com.keegantaylor.plate.data.Servings
 import com.keegantaylor.plate.data.Settings
 import com.keegantaylor.plate.data.search
+import com.keegantaylor.plate.data.nutriScoreLabel
 import com.keegantaylor.plate.ui.Gap
 import com.keegantaylor.plate.ui.Hero
 import com.keegantaylor.plate.ui.Line
@@ -199,6 +200,7 @@ class ServingsScreen(
             PlateScroll {
                 Hero(n(total.kcal), unit = "kcal")
                 macroLines(total, settings).forEach { Line(it) }
+                nutriScoreLabel(food.nutriScore)?.let { Line("Nutri-Score $it", lighten = true) }
                 Gap(2f)
                 ServingsStepper(servings) { servings = it }
             }
@@ -260,7 +262,8 @@ class EntryScreen(
             PlateScroll {
                 Hero(n(total.kcal), unit = "kcal")
                 macroLines(total, settings).forEach { Line(it) }
-                Line("${dayTitle(date, today)} at ${clock(entry.time)}", lighten = true)
+                val score = entry.foodId?.let { store.food(it)?.nutriScore }?.let(::nutriScoreLabel)
+                Line("${dayTitle(date, today)} at ${clock(entry.time)}" + (score?.let { "  ·  Nutri-Score $it" } ?: ""), lighten = true)
                 Gap(2f)
                 ServingsStepper(entry.servings) { store.updateEntry(date, entry.copy(servings = it)) }
                 if (entry.servings != 1.0) {

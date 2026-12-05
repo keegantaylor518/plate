@@ -11,6 +11,8 @@ import com.keegantaylor.plate.BuildInfo
 import com.keegantaylor.plate.Plate
 import com.keegantaylor.plate.data.Goals
 import com.keegantaylor.plate.data.PlateStore
+import com.keegantaylor.plate.data.Target
+import com.keegantaylor.plate.data.nutriScoreLabel
 import com.keegantaylor.plate.data.search
 import com.keegantaylor.plate.ui.Gap
 import com.keegantaylor.plate.ui.Hero
@@ -70,6 +72,13 @@ class WeekScreen(
                     val logged = week.loggedDays.size
                     Line("a day on average  ·  $logged of 7 days logged")
                     macroLines(avg, settings).forEach { Line(it) }
+                    // today isn't over, so it doesn't count yet
+                    val hits = week.loggedDays
+                        .filter { LocalDate.parse(it.date).isBefore(today) }
+                        .mapNotNull { Target.onTarget(it.total, settings.goals) }
+                    if (hits.isNotEmpty()) {
+                        Line("${hits.count { it }} of ${hits.size} ${if (hits.size == 1) "day" else "days"} on target")
+                    }
                 }
                 Gap(1.5f)
                 week.days.forEach { d ->
@@ -79,7 +88,8 @@ class WeekScreen(
                     ListRow(
                         title = if (date == today) "Today" else weekdayLabel(date),
                         trailing = if (empty) "—" else n(d.total.kcal),
-                        detail = if (empty) null else macroDetail(d.total, settings, includeKcal = false),
+                        detail = if (empty) null else macroDetail(d.total, settings, includeKcal = false) +
+                            if (Target.onTarget(d.total, settings.goals) == true) "  ·  on target" else "",
                         lighten = future || empty,
                         onClick = if (future) null else { { navigateTo({ DayScreen(it, date) }) } },
                     )
@@ -218,6 +228,7 @@ class FoodScreen(sealedActivity: SealedLightActivity, private val foodId: String
                 Hero(n(food.perServing.kcal), unit = "kcal")
                 macroLines(food.perServing, settings).forEach { Line(it) }
                 Line("per serving", lighten = true)
+                nutriScoreLabel(food.nutriScore)?.let { Line("Nutri-Score $it", lighten = true) }
                 Gap(1.5f)
                 Line(
                     when (food.uses) {

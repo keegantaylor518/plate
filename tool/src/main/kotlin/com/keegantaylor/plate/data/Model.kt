@@ -37,6 +37,8 @@ data class Food(
     val lastUsedMillis: Long = 0,
     /** Set when the food came from a scan, so the next scan of it needs no lookup. */
     val barcode: String? = null,
+    /** Open Food Facts' Nutri-Score, "a" to "e", for scanned foods that have one. */
+    val nutriScore: String? = null,
 )
 
 /** One thing eaten on one day. Per-serving values are copied in, so editing a saved food never rewrites history. */
@@ -117,3 +119,24 @@ fun List<Food>.search(query: String): List<Food> {
     if (terms.isEmpty()) return this
     return filter { f -> val name = f.name.lowercase(); terms.all { it in name } }
 }
+
+/**
+ * A day is on target when calories land within 10% of the goal and protein reaches its goal.
+ * Only goals that are set count; with neither set there is no target (null).
+ */
+object Target {
+    const val KCAL_TOLERANCE = 0.10
+
+    fun onTarget(total: Macros, goals: Goals): Boolean? {
+        val kcal = goals.kcal
+        val protein = goals.protein
+        if (kcal == null && protein == null) return null
+        val kcalOk = kcal == null || kotlin.math.abs(total.kcal - kcal) <= kcal * KCAL_TOLERANCE
+        val proteinOk = protein == null || total.protein >= protein
+        return kcalOk && proteinOk
+    }
+}
+
+/** "B" for "b"; null for Open Food Facts' "unknown" and "not-applicable". */
+fun nutriScoreLabel(grade: String?): String? =
+    grade?.trim()?.lowercase()?.takeIf { it.length == 1 && it[0] in 'a'..'e' }?.uppercase()
