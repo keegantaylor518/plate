@@ -17,32 +17,32 @@ object DebugSeed {
 
     class Product(val code: String, val name: String, val macros: Macros, val nutriScore: String?, val serving: String)
 
-    /** Fiber g, sugar g, sodium mg per serving from Open Food Facts (null where it lists none). */
+    /** Fiber g, added sugar g, sodium mg per serving from Open Food Facts (null where it lists none). */
     private val micros: Map<String, List<Int?>> = mapOf(
-        "0643843714507" to listOf(0, 1, 250),
-        "0051500255162" to listOf(2, 3, 140),
-        "0742365264450" to listOf(0, 12, 135),
-        "0888849000012" to listOf(12, 1, 0),
-        "0857777004232" to listOf(5, 14, 190),
-        "0875045182383" to listOf(null, 0, 84),
-        "8076809523509" to listOf(2, 3, 3),
+        "0643843714507" to listOf(0, 0, 250),
+        "0051500255162" to listOf(2, 2, 140),
+        "0742365264450" to listOf(0, 0, 135),
+        "0888849000012" to listOf(12, 0, 0),
+        "0857777004232" to listOf(5, 5, 190),
+        "0875045182383" to listOf(null, null, 84),
+        "8076809523509" to listOf(2, 0, 3),
         "0016000264694" to listOf(3, 11, 149),
-        "0748927059113" to listOf(1, 2, 130),
-        "0048500205723" to listOf(0, 22, 0),
-        "0048121277079" to listOf(2, 6, 420),
-        "0016000275263" to listOf(4, 2, 190),
+        "0748927059113" to listOf(1, 0, 130),
+        "0048500205723" to listOf(0, 0, 0),
+        "0048121277079" to listOf(2, 5, 420),
+        "0016000275263" to listOf(4, 1, 190),
         "0096619488827" to listOf(0, 0, 929),
         "0080000513090" to listOf(0, 1, 340),
-        "0030000010402" to listOf(4, 1, 0),
-        "08067308" to listOf(null, null, 0),
-        "0722252100900" to listOf(5, 17, 0),
-        "0705599011610" to listOf(5, 4, 450),
-        "0689544083016" to listOf(0, 5, 41),
+        "0030000010402" to listOf(4, 0, 0),
+        "08067308" to listOf(null, 0, 0),
+        "0722252100900" to listOf(5, null, 0),  // listed as 1,090 g added sugar: bad data, left unknown
+        "0705599011610" to listOf(5, 3, 450),
+        "0689544083016" to listOf(0, 4, 41),
     )
 
     private fun F(code: String, name: String, kcal: Int, p: Int, c: Int, f: Int, ns: String?, serving: String): Product {
         val m = micros[code]
-        return Product(code, name, Macros(kcal, p, c, f, m?.get(0), m?.get(1), m?.get(2)), ns, serving)
+        return Product(code, name, Macros(kcal, p, c, f, fiber = m?.get(0), addedSugar = m?.get(1), sodium = m?.get(2)), ns, serving)
     }
 
     /** Saved as foods, with barcodes, so scanning one of these packages skips the lookup. */
@@ -82,9 +82,9 @@ object DebugSeed {
 
     // two with fiber/sugar/sodium typed in, two without, so days show partial coverage
     private val home = listOf(
-        Home("Chicken rice bowl", Macros(780, 58, 80, 18, fiber = 6, sugar = 4, sodium = 1100)),
+        Home("Chicken rice bowl", Macros(780, 58, 80, 18, fiber = 6, addedSugar = 2, sodium = 1100)),
         Home("Steak burrito bowl", Macros(1050, 52, 110, 40)),
-        Home("Spaghetti and meat sauce", Macros(900, 45, 100, 30, fiber = 9, sugar = 14, sodium = 1300)),
+        Home("Spaghetti and meat sauce", Macros(900, 45, 100, 30, fiber = 9, addedSugar = 6, sodium = 1300)),
         Home("Eggs and toast", Macros(520, 30, 40, 24)),
     )
 
