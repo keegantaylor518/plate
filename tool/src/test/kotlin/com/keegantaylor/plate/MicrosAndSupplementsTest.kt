@@ -100,4 +100,20 @@ class MicrosAndSupplementsTest {
         assertNull(s.day(today).total.fiber)
         assertEquals(emptyList(), s.day(today).taken)
     }
+
+    @Test
+    fun sodiumOnlyShowsWhenOverTheLimit() {
+        assertNull(com.keegantaylor.plate.ui.sodiumWarning(null, partial = false))
+        assertNull(com.keegantaylor.plate.ui.sodiumWarning(2300, partial = false))
+        assertEquals("2,640 mg sodium, over the 2,300 mg daily limit", com.keegantaylor.plate.ui.sodiumWarning(2640, partial = false))
+        assertEquals("At least 2,640 mg sodium, over the 2,300 mg daily limit", com.keegantaylor.plate.ui.sodiumWarning(2640, partial = true))
+    }
+
+    @Test
+    fun nothingKnownMeansNoMicrosLine() {
+        val st = com.keegantaylor.plate.data.Settings(trackMicros = true)
+        assertEquals(listOf("90 g protein"), com.keegantaylor.plate.ui.macroLines(Macros(500, 90), st))
+        assertEquals(2, com.keegantaylor.plate.ui.macroLines(Macros(500, 90, fiber = 3), st).size)
+        assertEquals(1, com.keegantaylor.plate.ui.macroLines(Macros(500, 90, fiber = 3), st, includeMicros = false).size)
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.keegantaylor.plate.ui.PlateFrame
@@ -166,6 +167,15 @@ class NumberEntryScreen(
                         lightenValue = digits[i].isEmpty() && i != active,
                         onClick = { activate(i) },
                     )
+                }
+                // a short last page keeps empty rows, so the keypad stays the same size on every page
+                if (pages > 1) {
+                    val onPage = fields.indices.count { it / PER_PAGE == page }
+                    repeat(PER_PAGE - onPage) {
+                        Box(Modifier.alpha(0f)) {
+                            FieldRow(label = " ", value = " ", active = false, lightenValue = false, onClick = {})
+                        }
+                    }
                 }
                 if (pages > 1) {
                     LightText(
