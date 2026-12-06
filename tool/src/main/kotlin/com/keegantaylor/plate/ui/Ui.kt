@@ -194,14 +194,17 @@ fun gramsLine(label: String, value: Int, goal: Int?): String =
     if (goal == null) "$value g $label" else "$value of $goal g $label"
 
 /** The lines under the hero: protein always, carbs and fat when tracked. */
-fun macroLines(total: Macros, settings: Settings): List<String> {
+fun macroLines(total: Macros, settings: Settings, includeMicros: Boolean = true): List<String> {
     val g: Goals = settings.goals
     val lines = mutableListOf(gramsLine("protein", total.protein, g.protein))
     if (settings.trackCarbsFat) {
         lines += gramsLine("carbs", total.carbs, g.carbs)
         lines += gramsLine("fat", total.fat, g.fat)
     }
-    if (settings.trackMicros) lines += microsLine(total)
+    // a total with nothing known says nothing useful, so it's left off
+    if (includeMicros && settings.trackMicros && (total.fiber != null || total.sugar != null || total.sodium != null)) {
+        lines += microsLine(total)
+    }
     return lines
 }
 
@@ -252,3 +255,15 @@ fun weekTitle(monday: LocalDate, today: LocalDate): String {
 fun clock(hhmm: String): String = runCatching {
     java.time.LocalTime.parse(hhmm).format(CLOCK_FMT)
 }.getOrDefault(hhmm)
+
+/** The US daily value for sodium, and the dietary guidelines' upper limit for adults. */
+const val SODIUM_LIMIT_MG = 2300
+
+/**
+ * The day page only mentions micronutrients when one is a problem: sodium over the daily limit.
+ * With some entries unknown the real total can only be higher, so it says "at least".
+ */
+fun sodiumWarning(sodium: Int?, partial: Boolean): String? {
+    if (sodium == null || sodium <= SODIUM_LIMIT_MG) return null
+    return (if (partial) "At least " else "") + "${n(sodium)} mg sodium, over the ${n(SODIUM_LIMIT_MG)} mg daily limit"
+}

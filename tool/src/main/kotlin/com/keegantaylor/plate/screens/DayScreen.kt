@@ -20,6 +20,7 @@ import com.keegantaylor.plate.ui.kcalStatus
 import com.keegantaylor.plate.ui.macroDetail
 import com.keegantaylor.plate.ui.macroLines
 import com.keegantaylor.plate.ui.n
+import com.keegantaylor.plate.ui.sodiumWarning
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
@@ -70,9 +71,10 @@ abstract class DayScreenBase(
             PlateScroll {
                 Hero(n(total.kcal))
                 Line(kcalStatus(total.kcal, settings.goals.kcal))
-                macroLines(total, settings).forEach { Line(it) }
-                if (settings.trackMicros && log.entries.isNotEmpty() && log.microsKnown < log.entries.size) {
-                    Line("fiber, sugar, sodium from ${log.microsKnown} of ${log.entries.size} entries", lighten = true)
+                macroLines(total, settings, includeMicros = false).forEach { Line(it) }
+                // fiber, sugar and sodium stay off the day page unless sodium runs over the limit
+                if (settings.trackMicros) {
+                    sodiumWarning(total.sodium, partial = log.microsKnown < log.entries.size)?.let { Line(it) }
                 }
                 Gap(1.5f)
                 if (settings.supplements.isNotEmpty()) {
