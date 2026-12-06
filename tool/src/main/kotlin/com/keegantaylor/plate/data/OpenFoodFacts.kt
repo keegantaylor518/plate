@@ -87,7 +87,7 @@ object OpenFoodFacts {
                 carbs = (num("carbohydrates_serving") ?: 0.0).roundToInt(),
                 fat = (num("fat_serving") ?: 0.0).roundToInt(),
                 fiber = num("fiber_serving")?.roundToInt(),
-                sugar = num("sugars_serving")?.roundToInt(),
+                addedSugar = num("added-sugars_serving")?.roundToInt(),
                 sodium = num("sodium_serving")?.let { (it * 1000).roundToInt() }, // grams in Open Food Facts
             )
             val basis = product.str("serving_size") ?: "1 serving"
@@ -101,7 +101,7 @@ object OpenFoodFacts {
             carbs = (num("carbohydrates_100g") ?: 0.0).roundToInt(),
             fat = (num("fat_100g") ?: 0.0).roundToInt(),
             fiber = num("fiber_100g")?.roundToInt(),
-            sugar = num("sugars_100g")?.roundToInt(),
+            addedSugar = num("added-sugars_100g")?.roundToInt(),
             sodium = num("sodium_100g")?.let { (it * 1000).roundToInt() },
         )
         return Lookup.Found("$name (100 g)", m, "100 g", per100g = true, nutriScore = grade)

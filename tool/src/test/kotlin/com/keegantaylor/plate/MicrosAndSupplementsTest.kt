@@ -27,19 +27,19 @@ class MicrosAndSupplementsTest {
 
     @Test
     fun unknownMicrosStayUnknownAndKnownOnesAddUp() {
-        val a = Macros(100, 10, fiber = 5, sugar = 2, sodium = 300)
+        val a = Macros(100, 10, fiber = 5, addedSugar = 2, sodium = 300)
         val b = Macros(200, 20) // a quick add without micros
         val sum = a + b
         assertEquals(5, sum.fiber)
         assertEquals(300, sum.sodium)
         assertNull((b + b).fiber)
-        assertEquals(Macros(300, 30, fiber = 15, sugar = 6, sodium = 900), a.times(1.0) + a.times(2.0))
+        assertEquals(Macros(300, 30, fiber = 15, addedSugar = 6, sodium = 900), a.times(1.0) + a.times(2.0))
     }
 
     @Test
     fun dayKnowsHowManyEntriesHaveMicros() {
         val s = store()
-        s.addEntry(today, "Oats", Macros(150, 5, fiber = 4, sugar = 1, sodium = 0))
+        s.addEntry(today, "Oats", Macros(150, 5, fiber = 4, addedSugar = 1, sodium = 0))
         s.addEntry(today, "Quick add", Macros(500, 30))
         val day = s.day(today)
         assertEquals(1, day.microsKnown)
@@ -49,10 +49,10 @@ class MicrosAndSupplementsTest {
     @Test
     fun openFoodFactsMicrosWithSodiumInMilligrams() {
         val body = """{"status":1,"product":{"product_name":"Crisps","nutriments":{"energy-kcal_serving":152,"proteins_serving":1,
-            "fiber_serving":0.9,"sugars_serving":0.4,"sodium_serving":0.148}}}"""
+            "fiber_serving":0.9,"added-sugars_serving":0.4,"sodium_serving":0.148}}}"""
         val m = (OpenFoodFacts.parse(body) as Lookup.Found).perServing
         assertEquals(1, m.fiber)
-        assertEquals(0, m.sugar)
+        assertEquals(0, m.addedSugar)
         assertEquals(148, m.sodium)
         val noMicros = """{"status":1,"product":{"product_name":"Bar","nutriments":{"energy-kcal_serving":200,"proteins_serving":20}}}"""
         assertNull((OpenFoodFacts.parse(noMicros) as Lookup.Found).perServing.sodium)
@@ -60,12 +60,12 @@ class MicrosAndSupplementsTest {
 
     @Test
     fun clearingAMicroOnThePadMakesItUnknownButHiddenOnesAreKept() {
-        val old = Macros(100, 10, 5, 2, fiber = 3, sugar = 8, sodium = 200)
-        // fiber shown and cleared; sugar/sodium not on the pad
+        val old = Macros(100, 10, 5, 2, fiber = 3, addedSugar = 8, sodium = 200)
+        // fiber shown and cleared; added sugar/sodium not on the pad
         val r = NumberEntryResult(mapOf("kcal" to 120, "protein" to 12), setOf("kcal", "protein", "fiber"), null, false)
         val m = r.toMacros(old)
         assertNull(m.fiber)
-        assertEquals(8, m.sugar)
+        assertEquals(8, m.addedSugar)
         assertEquals(200, m.sodium)
         assertEquals(5, m.carbs)
     }
@@ -102,11 +102,22 @@ class MicrosAndSupplementsTest {
     }
 
     @Test
-    fun sodiumOnlyShowsWhenOverTheLimit() {
-        assertNull(com.keegantaylor.plate.ui.sodiumWarning(null, partial = false))
-        assertNull(com.keegantaylor.plate.ui.sodiumWarning(2300, partial = false))
-        assertEquals("2,640 mg sodium, over the 2,300 mg daily limit", com.keegantaylor.plate.ui.sodiumWarning(2640, partial = false))
-        assertEquals("At least 2,640 mg sodium, over the 2,300 mg daily limit", com.keegantaylor.plate.ui.sodiumWarning(2640, partial = true))
+    fun dayWarningsOnlyNearOrPastThresholds() {
+        val w = { m: Macros, partial: Boolean, done: Boolean -> com.keegantaylor.plate.ui.microWarnings(m, partial, done) }
+        // nothing known, or comfortably inside every threshold: nothing to say
+        assertEquals(emptyList(), w(Macros(2000, 150), false, true))
+        assertEquals(emptyList(), w(Macros(2000, 150, fiber = 30, addedSugar = 20, sodium = 1500), false, true))
+        // close (90%+) and over
+        assertEquals(
+            listOf("2,100 mg sodium, close to the 2,300 mg limit", "52 g added sugar, over the 50 g limit"),
+            w(Macros(2000, 150, fiber = 30, addedSugar = 52, sodium = 2100), false, true),
+        )
+        // partial totals for limits can only grow
+        assertEquals(listOf("At least 2,640 mg sodium, over the 2,300 mg limit"), w(Macros(2000, 150, sodium = 2640), true, true))
+        // fiber: under the minimum, only once the day is done, and "logged" when partial
+        assertEquals(listOf("12 g fiber, under the 28 g minimum"), w(Macros(2000, 150, fiber = 12), false, true))
+        assertEquals(listOf("12 g fiber logged, under the 28 g minimum"), w(Macros(2000, 150, fiber = 12), true, true))
+        assertEquals(emptyList(), w(Macros(2000, 150, fiber = 12), false, false))
     }
 
     @Test

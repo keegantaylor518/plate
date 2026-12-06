@@ -39,7 +39,7 @@ data class NumberField(
     val unit: String,
     val value: Int?,
     val maxDigits: Int = 3,
-    /** Can be left blank, meaning "not known" (fiber, sugar, sodium). A typed 0 stays 0. */
+    /** Can be left blank, meaning "not known" (fiber, added sugar, sodium). A typed 0 stays 0. */
     val optional: Boolean = false,
 )
 

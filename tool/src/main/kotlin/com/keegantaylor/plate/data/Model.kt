@@ -6,7 +6,7 @@ import kotlin.math.roundToInt
 /**
  * Calories and grams for one serving, or a total. Whole numbers: nobody weighs protein to the decimal.
  *
- * Fiber, sugar and sodium are optional: null means "not known" (a quick add that didn't include
+ * Fiber, added sugar and sodium are optional: null means "not known" (a quick add that didn't include
  * them), which is different from 0. Sodium is in milligrams, as on a US label.
  */
 @Serializable
@@ -16,13 +16,13 @@ data class Macros(
     val carbs: Int = 0,
     val fat: Int = 0,
     val fiber: Int? = null,
-    val sugar: Int? = null,
+    val addedSugar: Int? = null, // added sugar only: the sugar in milk and fruit doesn't count
     val sodium: Int? = null,
 ) {
     /** Known values add up; an unknown on one side doesn't erase what's known on the other. */
     operator fun plus(o: Macros) = Macros(
         kcal + o.kcal, protein + o.protein, carbs + o.carbs, fat + o.fat,
-        addKnown(fiber, o.fiber), addKnown(sugar, o.sugar), addKnown(sodium, o.sodium),
+        addKnown(fiber, o.fiber), addKnown(addedSugar, o.addedSugar), addKnown(sodium, o.sodium),
     )
 
     fun times(servings: Double) = Macros(
@@ -31,14 +31,14 @@ data class Macros(
         (carbs * servings).roundToInt(),
         (fat * servings).roundToInt(),
         fiber?.let { (it * servings).roundToInt() },
-        sugar?.let { (it * servings).roundToInt() },
+        addedSugar?.let { (it * servings).roundToInt() },
         sodium?.let { (it * servings).roundToInt() },
     )
 
     val isEmpty get() = kcal == 0 && protein == 0 && carbs == 0 && fat == 0
 
-    /** True when fiber, sugar and sodium are all known. */
-    val hasMicros get() = fiber != null && sugar != null && sodium != null
+    /** True when fiber, added sugar and sodium are all known. */
+    val hasMicros get() = fiber != null && addedSugar != null && sodium != null
 
     companion object {
         val ZERO = Macros()
@@ -90,7 +90,7 @@ data class DayLog(
 ) {
     val total: Macros get() = entries.fold(Macros.ZERO) { acc, e -> acc + e.total }
 
-    /** How many entries know their fiber, sugar and sodium, so a partial total can say so. */
+    /** How many entries know their fiber, added sugar and sodium, so a partial total can say so. */
     val microsKnown: Int get() = entries.count { it.perServing.hasMicros }
 }
 
@@ -131,7 +131,7 @@ data class WeekSummary(
                 (sum.carbs / n).roundToInt(),
                 (sum.fat / n).roundToInt(),
                 avgOf { it.fiber },
-                avgOf { it.sugar },
+                avgOf { it.addedSugar },
                 avgOf { it.sodium },
             )
         }

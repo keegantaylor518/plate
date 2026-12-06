@@ -99,7 +99,7 @@ class PlateStoreTest {
         s.addEntry(day.minusDays(2), "Eggs, toast", Macros(450, 28, 30, 22))
         s.addEntry(day, "Shake", Macros(300, 50), servings = 2.0)
         val lines = s.exportCsv().trim().lines()
-        assertEquals("date,time,name,servings,kcal,protein_g,carbs_g,fat_g,fiber_g,sugar_g,sodium_mg", lines[0])
+        assertEquals("date,time,name,servings,kcal,protein_g,carbs_g,fat_g,fiber_g,added_sugar_g,sodium_mg", lines[0])
         assertEquals("2026-12-03,08:00,\"Eggs, toast\",1,450,28,30,22,,,", lines[1])
         assertEquals("2026-12-05,08:00,Shake,2,600,100,0,0,,,", lines[2])
     }

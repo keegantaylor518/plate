@@ -202,20 +202,20 @@ fun macroLines(total: Macros, settings: Settings, includeMicros: Boolean = true)
         lines += gramsLine("fat", total.fat, g.fat)
     }
     // a total with nothing known says nothing useful, so it's left off
-    if (includeMicros && settings.trackMicros && (total.fiber != null || total.sugar != null || total.sodium != null)) {
+    if (includeMicros && settings.trackMicros && (total.fiber != null || total.addedSugar != null || total.sodium != null)) {
         lines += microsLine(total)
     }
     return lines
 }
 
-/** "18 g fiber  ·  42 g sugar  ·  2,100 mg sodium", leaving out what isn't known. */
+/** "18 g fiber  ·  12 g added sugar  ·  2,100 mg sodium", leaving out what isn't known. */
 fun microsLine(m: Macros): String {
     val parts = listOfNotNull(
         m.fiber?.let { "$it g fiber" },
-        m.sugar?.let { "$it g sugar" },
+        m.addedSugar?.let { "$it g added sugar" },
         m.sodium?.let { "${n(it)} mg sodium" },
     )
-    return if (parts.isEmpty()) "Fiber, sugar, sodium not listed" else parts.joinToString("  ·  ")
+    return if (parts.isEmpty()) "Fiber, added sugar, sodium not listed" else parts.joinToString("  ·  ")
 }
 
 /** One-line summary for a list row: "520 kcal · 42 g protein". */
@@ -256,14 +256,35 @@ fun clock(hhmm: String): String = runCatching {
     java.time.LocalTime.parse(hhmm).format(CLOCK_FMT)
 }.getOrDefault(hhmm)
 
-/** The US daily value for sodium, and the dietary guidelines' upper limit for adults. */
+/**
+ * Daily reference values from US nutrition labels (FDA daily values): sodium and added sugar are
+ * limits, fiber is a minimum.
+ */
 const val SODIUM_LIMIT_MG = 2300
+const val ADDED_SUGAR_LIMIT_G = 50
+const val FIBER_MIN_G = 28
+
+/** "Close to" a limit starts at 90% of it. */
+const val CLOSE = 0.9
 
 /**
- * The day page only mentions micronutrients when one is a problem: sodium over the daily limit.
- * With some entries unknown the real total can only be higher, so it says "at least".
+ * The day page only mentions fiber, added sugar and sodium when one needs attention:
+ * sodium or added sugar close to or over its limit, or fiber under its minimum.
+ *
+ * Totals only count entries that know the value. For a limit, a partial total can only grow, so
+ * it reads "at least". For fiber, a partial total could be too low, so it reads "logged".
+ * Fiber is only judged once the day is mostly done ([dayDone]): every morning starts under it.
  */
-fun sodiumWarning(sodium: Int?, partial: Boolean): String? {
-    if (sodium == null || sodium <= SODIUM_LIMIT_MG) return null
-    return (if (partial) "At least " else "") + "${n(sodium)} mg sodium, over the ${n(SODIUM_LIMIT_MG)} mg daily limit"
+fun microWarnings(total: Macros, partial: Boolean, dayDone: Boolean): List<String> = buildList {
+    fun limit(value: Int?, limit: Int, what: String, unit: String) {
+        if (value == null || value < limit * CLOSE) return
+        val amount = (if (partial) "At least " else "") + "${n(value)} $unit $what"
+        add(amount + if (value > limit) ", over the ${n(limit)} $unit limit" else ", close to the ${n(limit)} $unit limit")
+    }
+    limit(total.sodium, SODIUM_LIMIT_MG, "sodium", "mg")
+    limit(total.addedSugar, ADDED_SUGAR_LIMIT_G, "added sugar", "g")
+    val fiber = total.fiber
+    if (dayDone && fiber != null && fiber < FIBER_MIN_G) {
+        add("${n(fiber)} g fiber${if (partial) " logged" else ""}, under the $FIBER_MIN_G g minimum")
+    }
 }

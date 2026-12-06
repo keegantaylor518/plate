@@ -2,9 +2,9 @@
 
 ## 1.1.0 (in development)
 
-- **Fiber, sugar and sodium**, off by default (Settings › Fiber, sugar, sodium). Scanned foods fill them in from Open Food Facts; quick adds can leave them blank. A blank value means "not known", which isn't the same as 0, so the day page says when a total only covers some entries ("from 5 of 7 entries"). The number pad pages four fields at a time when there are more.
+- **Fiber, added sugar and sodium**, off by default (Settings › Fiber, added sugar, sodium). Scanned foods fill them in from Open Food Facts; quick adds can leave them blank, and blank means "not known", which isn't the same as 0. The day page stays quiet about them unless one needs attention: sodium (2,300 mg) or added sugar (50 g) at 90% of the daily limit or over, or fiber under 28 g once the day is mostly done. Partial totals say "at least" (limits) or "logged" (fiber). The number pad pages four fields at a time, and keeps the keypad the same size on every page.
 - **Supplements:** a daily checklist set up in Settings › Supplements, each with an optional dose. The day page shows "Supplements 2 of 3", tap to check them off, and the week page shows how many days you took each one.
-- CSV export adds fiber, sugar and sodium columns.
+- CSV export adds fiber, added sugar and sodium columns.
 
 Version code 8 is kept for the 1.0.0 final.
 

@@ -172,7 +172,7 @@ class PlateStore(
 
     /** Every logged entry as one CSV, oldest first. For spreadsheets. */
     fun exportCsv(): String = buildString {
-        appendLine("date,time,name,servings,kcal,protein_g,carbs_g,fat_g,fiber_g,sugar_g,sodium_mg")
+        appendLine("date,time,name,servings,kcal,protein_g,carbs_g,fat_g,fiber_g,added_sugar_g,sodium_mg")
         val dates = files.list(LOG_DIR)
             .filter { it.endsWith(".json") }
             .mapNotNull { runCatching { LocalDate.parse(it.removeSuffix(".json")) }.getOrNull() }
@@ -183,7 +183,7 @@ class PlateStore(
                 appendLine(
                     listOf(
                         date.toString(), e.time, csv(e.name), servingsText(e.servings), t.kcal, t.protein, t.carbs, t.fat,
-                        t.fiber ?: "", t.sugar ?: "", t.sodium ?: "", // blank = not known
+                        t.fiber ?: "", t.addedSugar ?: "", t.sodium ?: "", // blank = not known
                     ).joinToString(",")
                 )
             }
