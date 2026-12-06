@@ -149,7 +149,7 @@ class SettingsScreen(sealedActivity: SealedLightActivity) : SimpleLightScreen<Un
                         editGoal("Fat goal", "g", 3, g.fat) { goals, v -> goals.copy(fat = v) }
                     }
                 }
-                ListRow("Fiber, sugar, sodium", if (s.trackMicros) "Tracked" else "Not tracked", trailing = if (s.trackMicros) "ON" else "OFF") {
+                ListRow("Fiber, added sugar, sodium", if (s.trackMicros) "Tracked" else "Not tracked", trailing = if (s.trackMicros) "ON" else "OFF") {
                     store.updateSettings { it.copy(trackMicros = !it.trackMicros) }
                 }
                 ListRow("Supplements", when (s.supplements.size) { 0 -> "None"; 1 -> "1 supplement"; else -> "${s.supplements.size} supplements" }) {

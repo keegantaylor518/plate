@@ -46,7 +46,7 @@ import java.time.LocalDate
 // ---- shared helpers ------------------------------------------------------------------------------
 
 /**
- * Number fields for a food's values. Carbs and fat, and fiber/sugar/sodium, appear when tracked;
+ * Number fields for a food's values. Carbs and fat, and fiber/added sugar/sodium, appear when tracked;
  * [all] shows everything (the check-label screen, since a label has it all).
  */
 internal fun macroFields(m: Macros?, settings: Settings, all: Boolean = false): List<NumberField> = buildList {
@@ -58,7 +58,7 @@ internal fun macroFields(m: Macros?, settings: Settings, all: Boolean = false): 
     }
     if (all || settings.trackMicros) {
         add(NumberField("fiber", "Fiber", "g", m?.fiber, optional = true))
-        add(NumberField("sugar", "Sugar", "g", m?.sugar, optional = true))
+        add(NumberField("addedSugar", "Added sugar", "g", m?.addedSugar, optional = true))
         add(NumberField("sodium", "Sodium", "mg", m?.sodium, maxDigits = 4, optional = true))
     }
 }
@@ -72,7 +72,7 @@ internal fun NumberEntryResult.toMacros(previous: Macros? = null): Macros {
         carbs = values["carbs"] ?: previous?.carbs ?: 0,
         fat = values["fat"] ?: previous?.fat ?: 0,
         fiber = opt("fiber", previous?.fiber),
-        sugar = opt("sugar", previous?.sugar),
+        addedSugar = opt("addedSugar", previous?.addedSugar),
         sodium = opt("sodium", previous?.sodium),
     )
 }

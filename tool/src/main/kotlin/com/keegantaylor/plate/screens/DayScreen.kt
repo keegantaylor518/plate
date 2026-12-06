@@ -20,7 +20,7 @@ import com.keegantaylor.plate.ui.kcalStatus
 import com.keegantaylor.plate.ui.macroDetail
 import com.keegantaylor.plate.ui.macroLines
 import com.keegantaylor.plate.ui.n
-import com.keegantaylor.plate.ui.sodiumWarning
+import com.keegantaylor.plate.ui.microWarnings
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.SealedLightActivity
 import com.thelightphone.sdk.SimpleLightScreen
@@ -72,9 +72,10 @@ abstract class DayScreenBase(
                 Hero(n(total.kcal))
                 Line(kcalStatus(total.kcal, settings.goals.kcal))
                 macroLines(total, settings, includeMicros = false).forEach { Line(it) }
-                // fiber, sugar and sodium stay off the day page unless sodium runs over the limit
-                if (settings.trackMicros) {
-                    sodiumWarning(total.sodium, partial = log.microsKnown < log.entries.size)?.let { Line(it) }
+                // fiber, added sugar and sodium only show up when one needs attention
+                if (settings.trackMicros && log.entries.isNotEmpty()) {
+                    val dayDone = !isToday || java.time.LocalTime.now().hour >= FIBER_CHECK_HOUR
+                    microWarnings(total, partial = log.microsKnown < log.entries.size, dayDone = dayDone).forEach { Line(it) }
                 }
                 Gap(1.5f)
                 if (settings.supplements.isNotEmpty()) {
@@ -101,6 +102,9 @@ abstract class DayScreenBase(
         }
     }
 }
+
+/** Today's fiber is only judged from this hour on; earlier, every day starts out "under". */
+private const val FIBER_CHECK_HOUR = 18
 
 @InitialScreen
 class HomeScreen(sealedActivity: SealedLightActivity) : DayScreenBase(sealedActivity, null)
